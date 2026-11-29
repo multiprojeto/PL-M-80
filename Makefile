@@ -73,7 +73,7 @@ SRC := accessor.c \
        util.c \
        version.c \
        wrclst.c \
-       z80asm.c
+       asmdef.c
 OBJ := $(SRC:.c=.o)
 
 all: $(OBJ)
