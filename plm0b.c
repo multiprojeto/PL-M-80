@@ -85,7 +85,8 @@ static byte optTable[] =            // name      tokenId   primary controlId   c
 "\x4" "COND\0\x1\xFF\x15\0"     // COND         0         1       0xFF        21        0
 "\x6NOCOND\0\x1\xFF\x16\0"     // NOCOND       0         1       0xFF        22        0
 "\x3ORG\0\0\xFF\x17\xE"         // ORG          0         0       0xFF        23        14
-"\x9SMSHEADER\0\0\xFF\x18\xF";   // SMSHEADER    0         0       0xFF        24        15OCOND       0         1       0xFF        23        0
+"\x9SMSHEADER\0\0\xFF\x18\xF"   // SMSHEADER    0         0       0xFF        24        15
+"\x7MACHINE\0\0\xFF\x19\x10";   // MACHINE      0         0       0xFF        25        16OCOND       0         1       0xFF        23        0
 
 static byte ebadTail[] = "ILLEGAL COMMAND TAIL SYNTAX OR VALUE";
 static byte ebadcontrol[] = "UNRECOGNIZED CONTROL IN COMMAND TAIL";
@@ -802,6 +803,26 @@ static void OptSmsHeader()
     z80header = true;
 }
 
+/* MACHINE(target): select the code-generation target.
+   "z80"  -> Z80 assembly output (default)
+   "avr" or "arduino" -> AVR/Arduino Uno assembly output */
+static void OptMachine()
+{
+    AcceptOptStrVal();
+    if (tknLen == 0) {
+        BadCmdTail(ERR11);  /* MISSING CONTROL PARAMETER */
+        return;
+    }
+    UpcaseToken();
+    if (Strncmp(optStrValP, (pointer)"Z80", 3) == 0 && tknLen == 3)
+        machineTarget = MACHINE_Z80;
+    else if ((Strncmp(optStrValP, (pointer)"AVR", 3) == 0 && tknLen == 3)
+          || (Strncmp(optStrValP, (pointer)"ARDUINO", 7) == 0 && tknLen == 7))
+        machineTarget = MACHINE_AVR;
+    else
+        BadCmdTail(ERR12);  /* INVALID CONTROL PARAMETER */
+}
+
 
 static void OptSave()
 {
@@ -943,6 +964,7 @@ static void ParseControlExtra()
     case 22: COND = false; break;
     case 23: OptOrg(); break;
     case 24: OptSmsHeader(); break;
+    case 25: OptMachine(); break;
     }
 }
 
