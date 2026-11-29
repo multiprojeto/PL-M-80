@@ -74,6 +74,68 @@ static char z80modRaw[36];        /* module name as written, for the header */
 static word z80stackNeed = 16;
 static word z80dataBytes = 0; /* data-section bytes: code follows them */
 
+/* ---------------- AVR / Arduino Uno state ---------------- */
+static bool avrActive = false;
+static bool avrHaveMain = false;
+static bool avrEntryPlaced = false;
+static word avrMainAddr = 0;
+static word avrCodeBase = 0;
+static word avrCodePos = 0;
+static word avrDataBytes = 0;
+static char avrMod[40];
+static char avrModRaw[36];
+static word avrStackNeed = 16;
+
+static char *avrout = NULL;
+static size_t avroutLen = 0, avroutCap = 0;
+static bool avrFailed = false;
+
+static void avr_putn(const char *s, size_t n)
+{
+    char *p;
+    size_t need;
+    if (avrFailed || n == 0)
+        return;
+    need = avroutLen + n + 1;
+    if (need > avroutCap) {
+        size_t nc = avroutCap ? avroutCap * 2 : 4096;
+        while (nc < need)
+            nc *= 2;
+        p = realloc(avrout, nc);
+        if (!p) {
+            avrFailed = true;
+            return;
+        }
+        avrout = p;
+        avroutCap = nc;
+    }
+    memcpy(avrout + avroutLen, s, n);
+    avroutLen += n;
+}
+
+static void avr_put(const char *s)
+{
+    avr_putn(s, strlen(s));
+}
+
+static void avr_putf(const char *fmt, ...)
+{
+    char tmp[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(tmp, sizeof tmp, fmt, ap);
+    va_end(ap);
+    avr_put(tmp);
+}
+
+static void avr_hex(char *dst, word v)
+{
+    byte tmp[10];
+    byte n = Num2Asc(v, 0, -16, tmp);
+    memcpy(dst, tmp, n);
+    dst[n] = 0;
+}
+
 /* ---------------- Sega Master System (header) memory model ----------------
  * With -h the output is a ROM image (0000-7FFF), but variables and the stack
  * must be writeable: they are placed in work RAM (C000-DFFF) instead of
@@ -602,6 +664,10 @@ static size_t zatsN = 0, zatsC = 0;
 void Z80_AtPrescan(void)
 {
     byte t;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_AtPrescan();
+        return;
+    }
     if (!z80active)
         return;
     Rewind(&atFile);
@@ -691,6 +757,10 @@ static bool z80_at_base(word varInfo, word *base)
 void Z80_DataVarBegin(word seg, word addr, bool emit, word infoNorm)
 {
     offset_t saveInfo, saveSym;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_DataVarBegin(seg, addr, emit, infoNorm);
+        return;
+    }
     if (!z80active)
         return;
     if (zvarHave)
@@ -716,6 +786,10 @@ void Z80_DataVarBegin(word seg, word addr, bool emit, word infoNorm)
 
 void Z80_DataValue(word val)
 {
+    if (machineTarget == MACHINE_AVR) {
+        AVR_DataValue(val);
+        return;
+    }
     zitem_t it;
     if (!z80active || !zvarHave)
         return;
@@ -763,6 +837,10 @@ void Z80_DataValue(word val)
 void Z80_DataSymRef(bool isExt, word val)
 {
     char *nm;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_DataSymRef(isExt, val);
+        return;
+    }
     if (!z80active || !zvarHave)
         return;
     nm = z80_symname();     /* curInfoP is the resolved target here */
@@ -792,6 +870,10 @@ void Z80_DataSymRef(bool isExt, word val)
 void Z80_DataVarEnd(void)
 {
     zvar_t *v;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_DataVarEnd();
+        return;
+    }
     if (!z80active || !zvarHave)
         return;
     if (zvarsN >= zvarsC) {
@@ -813,6 +895,10 @@ void Z80_DataVarEnd(void)
 void Z80_DataWalk(void)
 {
     offset_t saveInfo, saveSym;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_DataWalk();
+        return;
+    }
     if (!z80active)
         return;
     saveInfo = curInfoP;
@@ -907,6 +993,32 @@ static const char *z80_regpair(const char *s)
     if (strcmp(s, "H") == 0) return "hl";
     if (strcmp(s, "SP") == 0) return "sp";
     if (strcmp(s, "PSW") == 0) return "af";
+    return NULL;
+}
+
+/* map a single 8080 register to AVR (ATmega328P working registers) */
+static const char *avr_reg(const char *s)
+{
+    if (strcmp(s, "A") == 0) return "r16";
+    if (strcmp(s, "B") == 0) return "r27";
+    if (strcmp(s, "C") == 0) return "r26";
+    if (strcmp(s, "D") == 0) return "r31";
+    if (strcmp(s, "E") == 0) return "r30";
+    if (strcmp(s, "H") == 0) return "r29";
+    if (strcmp(s, "L") == 0) return "r28";
+    if (strcmp(s, "M") == 0) return "Y";        /* (hl) -> Y */
+    if (strcmp(s, "SP") == 0) return "SP";
+    if (strcmp(s, "PSW") == 0) return "r16";    /* flags live in SREG */
+    return NULL;
+}
+
+/* map a register pair to AVR: BC->X, DE->Z, HL->Y */
+static const char *avr_regpair(const char *s)
+{
+    if (strcmp(s, "B") == 0) return "X";
+    if (strcmp(s, "D") == 0) return "Z";
+    if (strcmp(s, "H") == 0) return "Y";
+    if (strcmp(s, "SP") == 0) return "SP";
     return NULL;
 }
 
@@ -1610,6 +1722,10 @@ void Z80_Label(void)
 {
     char raw[40], san[96];
     size_t n;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_Label();
+        return;
+    }
     if (!z80active)
         return;
     n = locLabStr[0];
@@ -1675,6 +1791,10 @@ void Z80_Code(void)
     size_t m;
     word myAddr, markTarget = 0;
     bool ok;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_Code();
+        return;
+    }
     if (!z80active)
         return;
     m = line[0];
@@ -1738,6 +1858,10 @@ void Z80_Code(void)
 
 void Z80_Stmt(void)
 {
+    if (machineTarget == MACHINE_AVR) {
+        AVR_Stmt();
+        return;
+    }
     if (!z80active)
         return;
     z80_putf("\t; STATEMENT # %u\n", (unsigned)stmtNo);
@@ -1746,6 +1870,10 @@ void Z80_Stmt(void)
 void Z80_IntVec(word addr, word target)
 {
     char ha[16], ht[16];
+    if (machineTarget == MACHINE_AVR) {
+        AVR_IntVec(addr, target);
+        return;
+    }
     if (!z80active)
         return;
     z80_hex(ha, addr);
@@ -1875,6 +2003,10 @@ void Z80_DataFlush(void)
     offset_t saveInfo, saveSym;
     size_t i;
     word p;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_DataFlush();
+        return;
+    }
     if (!z80active)
         return;
     /* module name + main entry + stack need */
@@ -2132,6 +2264,10 @@ void Z80_Begin(void)
     size_t i = 0, dot = 0;
     bool haveDot = false;
     word status;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_Begin();
+        return;
+    }
     if (!OBJECT)
         return;
     z80haveMain = haveModuleLevelUnit ? true : false;
@@ -2168,6 +2304,10 @@ void Z80_End(void)
 {
     char hdr[512];
     size_t hlen, off;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_End();
+        return;
+    }
     if (!z80active) {
         z80active = false;
         return;
@@ -2290,6 +2430,1094 @@ void Z80_End(void)
     while (off < z80outLen) {
         word chunk = (word)((z80outLen - off > 4096) ? 4096 : z80outLen - off);
         Fwrite(&asmFile, (pointer)(z80out + off), chunk);
+        off += chunk;
+    }
+    Fflush(&asmFile);
+    CloseF(&asmFile);
+}
+
+/* ================= AVR / Arduino Uno backend ================= */
+
+/* AVR data capture: reuse zvar_t/zitem_t but with AVR-specific emission */
+static bool avrVarHave = false;
+static zvar_t avrVarCur;
+
+static void avr_item_add(zitem_t it)
+{
+    zitem_t *p;
+    if (!avrVarHave)
+        return;
+    if (avrVarCur.nItems >= avrVarCur.cItems) {
+        size_t nc = avrVarCur.cItems ? avrVarCur.cItems * 2 : 16;
+        p = realloc(avrVarCur.items, nc * sizeof *p);
+        if (!p)
+            return;
+        avrVarCur.items = p;
+        avrVarCur.cItems = nc;
+    }
+    avrVarCur.items[avrVarCur.nItems++] = it;
+}
+
+static word avrOrgAddr(void)
+{
+    return z80orgSet ? z80orgAddr : 0;
+}
+
+void AVR_Begin(void)
+{
+    char tmp[NAME_SLOT + 8];
+    size_t i = 0, dot = 0;
+    bool haveDot = false;
+    word status;
+    if (!OBJECT)
+        return;
+    avrHaveMain = haveModuleLevelUnit ? true : false;
+    while (objFile.fNam[i] != 0 && objFile.fNam[i] != ' ' &&
+           i < sizeof tmp - 5) {
+        char c = (char)objFile.fNam[i];
+        tmp[i] = c;
+        if (c == '.') {
+            dot = i;
+            haveDot = true;
+        }
+        i++;
+    }
+    if (haveDot)
+        i = dot;
+    tmp[i] = 0;
+    snprintf(tmp + i, sizeof tmp - i, ".asm");
+    InitF(&asmFile, (pointer)"ASM   ", (pointer)tmp);
+    Open(&asmFile.aftn, asmFile.fNam, 2, 0, &status);
+    if (status != 0) {
+        fprintf(stderr, "warning: cannot create %s, avr output disabled\n", tmp);
+        return;
+    }
+    CreatF(&asmFile, asmBuf, sizeof asmBuf, 2);
+    avrActive = true;
+    avrCodeBase = avrOrgAddr() + (avrHaveMain ? 2 : 0);
+    avrCodePos = 0;
+    avrStackNeed = 16;
+}
+
+void AVR_AtPrescan(void)
+{
+    byte t;
+    if (!avrActive)
+        return;
+    Rewind(&atFile);
+    for (;;) {
+        Fread(&atFile, &t, 1);
+        if (t == 0) {
+            byte b[12];
+            word v, base;
+            size_t i;
+            Fread(&atFile, b, 12);
+            v = (word)(b[0] | (b[1] << 8));
+            base = (word)(b[4] | (b[5] << 8));
+            if (v == 0)
+                continue;
+            for (i = 0; i < zatsN; i++) {
+                if (zats[i].varInfo == v) {
+                    zats[i].baseInfo = base;
+                    break;
+                }
+            }
+            if (i >= zatsN) {
+                zat_t *p;
+                if (zatsN >= zatsC) {
+                    size_t nc = zatsC ? zatsC * 2 : 16;
+                    p = realloc(zats, nc * sizeof *p);
+                    if (!p)
+                        break;
+                    zats = p;
+                    zatsC = nc;
+                }
+                zats[zatsN].varInfo = v;
+                zats[zatsN].baseInfo = base;
+                zatsN++;
+            }
+        } else if (t == 1) {
+            byte b[8];
+            Fread(&atFile, b, 4);
+            for (;;) {
+                Fread(&atFile, &t, 1);
+                if (t == 2) {
+                    Fread(&atFile, b, 2);
+                } else if (t == 3) {
+                    word len;
+                    Fread(&atFile, (pointer)&len, 2);
+                    while (len > 0) {
+                        word chunk = len > sizeof b ? sizeof b : len;
+                        Fread(&atFile, b, chunk);
+                        len -= chunk;
+                    }
+                } else if (t == 4) {
+                    Fread(&atFile, b, 8);
+                } else {
+                    break;
+                }
+            }
+            if (t == 6)
+                break;
+        } else if (t == 6) {
+            break;
+        } else if (t == 5) {
+            continue;
+        } else {
+            break;
+        }
+    }
+    Rewind(&atFile);
+    ReadF(&atFile, atFile.bufP, atFile.bsize, &atFile.actual);
+    atFile.curoff = 0;
+}
+
+void AVR_DataVarBegin(word seg, word addr, bool emit, word infoNorm)
+{
+    offset_t saveInfo, saveSym;
+    if (!avrActive)
+        return;
+    if (avrVarHave)
+        AVR_DataVarEnd();
+    if (!emit)
+        return;
+    saveInfo = curInfoP;
+    saveSym = curSymbolP;
+    memset(&avrVarCur, 0, sizeof avrVarCur);
+    avrVarCur.info = infoNorm;
+    avrVarCur.seg = (byte)seg;
+    avrVarCur.addr = addr;
+    curInfoP = (offset_t)infoNorm + botInfo;
+    avrVarCur.name = z80_symname();
+    avrVarCur.pub = TestInfoFlag(F_PUBLIC) ? true : false;
+    avrVarCur.ext = TestInfoFlag(F_EXTERNAL) ? true : false;
+    avrVarCur.size = z80_var_size();
+    avrVarHave = true;
+    curInfoP = saveInfo;
+    curSymbolP = saveSym;
+}
+
+void AVR_DataValue(word val)
+{
+    zitem_t it;
+    if (!avrActive || !avrVarHave)
+        return;
+    if (GetType() == BYTE_T) {
+        it.kind = 0;
+        it.b0 = (byte)(val & 0xff);
+        it.sym = NULL;
+        it.disp = 0;
+        it.num = 0;
+        it.ext = false;
+        avr_item_add(it);
+    } else {
+        it.kind = 0;
+        it.b0 = (byte)(val & 0xff);
+        it.sym = NULL;
+        it.disp = 0;
+        it.num = 0;
+        it.ext = false;
+        avr_item_add(it);
+        it.b0 = (byte)((val >> 8) & 0xff);
+        avr_item_add(it);
+    }
+}
+
+void AVR_DataSymRef(bool isExt, word val)
+{
+    char *nm;
+    if (!avrActive || !avrVarHave)
+        return;
+    nm = z80_symname();
+    if (zsymName)
+        free(zsymName);
+    zsymName = nm;
+    zsymNum = val;
+    if (isExt) {
+        zsymDisp = val;
+        zsymExt = true;
+        zsymSpace = 0;
+    } else {
+        word link = GetLinkVal();
+        byte t = GetType();
+        zsymDisp = (word)(val - link);
+        zsymExt = false;
+        if (t == PROC_T || t == LABEL_T)
+            zsymSpace = 0;
+        else if (TestInfoFlag(F_DATA))
+            zsymSpace = 1;
+        else
+            zsymSpace = 2;
+    }
+    zsymPending = true;
+}
+
+void AVR_DataVarEnd(void)
+{
+    zvar_t *v;
+    if (!avrActive || !avrVarHave)
+        return;
+    if (zvarsN >= zvarsC) {
+        size_t nc = zvarsC ? zvarsC * 2 : 16;
+        zvar_t *p = realloc(zvars, nc * sizeof *p);
+        if (!p)
+            return;
+        zvars = p;
+        zvarsC = nc;
+    }
+    v = &zvars[zvarsN++];
+    *v = avrVarCur;
+    memset(&avrVarCur, 0, sizeof avrVarCur);
+    avrVarHave = false;
+    zsymPending = false;
+}
+
+void AVR_DataWalk(void)
+{
+    offset_t saveInfo, saveSym;
+    if (!avrActive)
+        return;
+    saveInfo = curInfoP;
+    saveSym = curSymbolP;
+    curInfoP = botInfo + 2;
+    while (curInfoP != 0) {
+        byte t = GetType();
+        if ((t == BYTE_T || t == ADDRESS_T || t == STRUCT_T) && GetSymbol() != 0 &&
+            !TestInfoFlag(F_MEMBER) && !TestInfoFlag(F_BASED) &&
+            !TestInfoFlag(F_EXTERNAL)) {
+            word norm = (word)(curInfoP - botInfo);
+            if (!z80_is_visited(norm)) {
+                char *nm = z80_symname();
+                zent_t *e = z80_ent_new(nm);
+                if (e) {
+                    e->isCode = false;
+                    e->space = (TestInfoFlag(F_DATA) || TestInfoFlag(F_INITIAL)) ? 1 : 2;
+                    e->pub = TestInfoFlag(F_PUBLIC) ? true : false;
+                    e->ext = false;
+                    e->addr = GetLinkVal();
+                    e->addrKnown = true;
+                    e->size = z80_var_size();
+                }
+                if (nm)
+                    free(nm);
+            }
+        }
+        AdvNxtInfo();
+    }
+    curInfoP = saveInfo;
+    curSymbolP = saveSym;
+}
+
+void AVR_DataFlush(void)
+{
+    offset_t saveInfo, saveSym;
+    size_t i;
+    word p;
+
+    if (!avrActive)
+        return;
+
+    curInfoP = (offset_t)procInfo[1] + botInfo;
+    curSymbolP = GetSymbol();
+    if (curSymbolP != 0) {
+        byte n = SymbolP(curSymbolP)->name[0];
+        char tmp[36];
+        if (n >= sizeof tmp)
+            n = sizeof tmp - 1;
+        memcpy(tmp, &SymbolP(curSymbolP)->name[1], n);
+        tmp[n] = 0;
+        snprintf(avrModRaw, sizeof avrModRaw, "%s", tmp);
+        z80_san_plain(tmp, avrMod, sizeof avrMod);
+        snprintf(z80mod, sizeof z80mod, "%s", avrMod);
+    }
+    avrMainAddr = GetLinkVal();
+    avrStackNeed = 16;
+    for (p = 1; p <= procCnt; p++) {
+        word need;
+        curInfoP = (offset_t)procInfo[p] + botInfo;
+        if (GetType() != PROC_T || TestInfoFlag(F_EXTERNAL))
+            continue;
+        need = GetBaseVal();
+        if (need > avrStackNeed)
+            avrStackNeed = need;
+    }
+
+    /* prescan code labels */
+    saveInfo = curInfoP;
+    saveSym = curSymbolP;
+    curInfoP = botInfo + 2;
+    while (curInfoP != 0) {
+        byte t = GetType();
+        if ((t == LABEL_T || t == PROC_T) && GetSymbol() != 0) {
+            char *nm = z80_symname();
+            if (nm) {
+                zent_t *e = z80_ent_new(nm);
+                if (e) {
+                    e->isCode = true;
+                    e->pub = TestInfoFlag(F_PUBLIC) ? true : false;
+                    e->ext = TestInfoFlag(F_EXTERNAL) ? true : false;
+                    e->addrKnown = false;
+                }
+                free(nm);
+            }
+        }
+        AdvNxtInfo();
+    }
+    curInfoP = saveInfo;
+    curSymbolP = saveSym;
+
+    /* pre-register helper entries */
+    {
+        static const char *hnames[] = {
+            "AH", "APH", "B", "BBA", "BPH", "D", "DA", "DB", "DBP",
+            "DH", "DHP", "DPH", "H", "PB", "PD", "PDA", "PDB", "PDH", "PH"
+        };
+        int h;
+        for (h = 0; h <= 116; h++) {
+            char tmp[16];
+            zent_t *e;
+            snprintf(tmp, sizeof tmp, "@P%04d", h);
+            e = z80_ent_new(tmp);
+            if (e) {
+                e->isCode = true;
+                e->pub = false;
+                e->ext = false;
+                e->addrKnown = false;
+            }
+        }
+        for (h = 0; h < 19; h++) {
+            zent_t *e = z80_ent_new(hnames[h]);
+            if (e) {
+                e->isCode = true;
+                e->pub = false;
+                e->ext = false;
+                e->addrKnown = false;
+            }
+        }
+    }
+
+    /* initialize all variable entries */
+    for (i = 0; i < zvarsN; i++) {
+        zvar_t *v = &zvars[i];
+        zent_t *e;
+        v->ent = NULL;
+        if (!v->name)
+            continue;
+        e = z80_ent_new(v->name);
+        if (!e)
+            continue;
+        e->isCode = false;
+        e->space = v->seg == 1 ? 1 : 2;
+        e->pub = v->pub;
+        e->ext = v->ext;
+        e->addr = v->addr;
+        e->addrKnown = true;
+        e->size = v->size;
+        v->ent = (struct zent_s *)e;
+    }
+
+    /* assign labels */
+    for (i = 0; i < zentsN; i++) {
+        if (!zents[i].label && (zents[i].pub || zents[i].ext))
+            z80_assign(&zents[i]);
+    }
+    for (i = 0; i < zentsN; i++) {
+        if (!zents[i].label)
+            z80_assign(&zents[i]);
+    }
+
+    /* emit data section */
+    avr_put("\n; ---- data ----\n");
+    for (i = 0; i < zvarsN; i++) {
+        zvar_t *v = &zvars[i];
+        zent_t *e = (zent_t *)v->ent;
+        size_t k;
+        if (!v->name) {
+            avr_put("; anonymous data:\n");
+            for (k = 0; k < v->nItems; k++) {
+                if (v->items[k].kind == 1) {
+                    char ref[128];
+                    z80_dsym_text(&v->items[k], ref, sizeof ref);
+                    avr_putf("\t.dw\t%s\n", ref);
+                    avrDataBytes += 2;
+                } else {
+                    char h2[16];
+                    avr_hex(h2, v->items[k].b0);
+                    avr_putf("\t.db\t%s\n", h2);
+                    avrDataBytes++;
+                }
+            }
+            continue;
+        }
+        if (!e)
+            continue;
+        z80_assign(e);
+        if (!e->label)
+            continue;
+        avr_putf("%s:\n", e->label);
+        for (k = 0; k < v->nItems; k++) {
+            if (v->items[k].kind == 1) {
+                char ref[128];
+                z80_dsym_text(&v->items[k], ref, sizeof ref);
+                avr_putf("\t.dw\t%s\n", ref);
+                avrDataBytes += 2;
+            } else {
+                char h2[16];
+                avr_hex(h2, v->items[k].b0);
+                avr_putf("\t.db\t%s\n", h2);
+                avrDataBytes++;
+            }
+        }
+        e->done = true;
+    }
+
+    /* DS reservations: re-assign labels now that z80mod is set */
+    avr_put("\n; ---- bss ----\n");
+    for (i = 0; i < zentsN; i++) {
+        zent_t *e = &zents[i];
+        if (e->isCode || e->space != 2 || e->done)
+            continue;
+        if (!e->pub && !e->ext && e->label) {
+            free(e->label);
+            e->label = NULL;
+        }
+        if (!e->label)
+            z80_assign(e);
+        if (!e->label)
+            continue;
+        if (e->size == 0)
+            e->size = 1;
+        avr_putf("%s:\n\t.space\t%u\n", e->label, (unsigned)e->size);
+        avrDataBytes += e->size;
+        e->done = true;
+    }
+
+    /* aliases */
+    avr_put("\n; ---- aliases ----\n");
+    for (i = 0; i < zentsN; i++) {
+        zent_t *e = &zents[i];
+        char h[16];
+        if (e->isCode || e->space != 3 || e->done)
+            continue;
+        if (!e->label)
+            z80_assign(e);
+        if (!e->label)
+            continue;
+        if (e->hasBase && e->base != 0) {
+            offset_t svI = curInfoP, svS = curSymbolP;
+            char *bn = NULL;
+            word blink = 0;
+            word disp;
+            curInfoP = (offset_t)e->base + botInfo;
+            while (GetType() != 0 && TestInfoFlag(F_MEMBER))
+                curInfoP = GetParentOffset();
+            bn = z80_symname();
+            blink = GetLinkVal();
+            curInfoP = svI;
+            curSymbolP = svS;
+            if (bn && bn[0]) {
+                char san[96];
+                zent_t *found[8];
+                size_t nf, k;
+                const char *bl;
+                z80_sanname(bn, san, sizeof san);
+                bl = san;
+                nf = z80_find(san, found, 8);
+                for (k = 0; k < nf; k++) {
+                    if (found[k]->label && !found[k]->isCode) {
+                        bl = found[k]->label;
+                        break;
+                    }
+                }
+                disp = (word)(e->addr - blink);
+                if (disp != 0) {
+                    avr_hex(h, disp);
+                    avr_putf("%s:\t.equ\t%s+%s\n", e->label, bl, h);
+                } else
+                    avr_putf("%s:\t.equ\t%s\n", e->label, bl);
+                free(bn);
+            } else {
+                if (bn)
+                    free(bn);
+                avr_hex(h, e->addr);
+                avr_putf("%s:\t.equ\t%s\n", e->label, h);
+            }
+        } else {
+            avr_hex(h, e->addr);
+            avr_putf("%s:\t.equ\t%s\n", e->label, h);
+        }
+        e->done = true;
+    }
+
+    curInfoP = saveInfo;
+    curSymbolP = saveSym;
+    avrCodeBase += avrDataBytes;
+}
+
+void AVR_Label(void)
+{
+    char raw[40], san[96];
+    size_t n;
+    if (!avrActive)
+        return;
+    n = locLabStr[0];
+    if (n >= sizeof raw)
+        n = sizeof raw - 1;
+    memcpy(raw, &locLabStr[1], n);
+    raw[n] = 0;
+    z80_trim(raw);
+    z80_sanname(raw, san, sizeof san);
+    if (san[0] == '.') {
+        avr_putf("%s:\n", san);
+        return;
+    }
+    {
+        zent_t *found[8];
+        size_t nf = z80_find(san, found, 8);
+        size_t i;
+        zent_t *e = NULL;
+        for (i = 0; i < nf; i++) {
+            if (found[i]->isCode) {
+                e = found[i];
+                break;
+            }
+        }
+        if (!e) {
+            e = z80_ent_new(raw);
+            if (e) {
+                e->isCode = true;
+                e->pub = false;
+                e->ext = false;
+                z80_assign(e);
+            }
+        }
+        if (e && e->label) {
+            e->addr = baseAddr;
+            e->addrKnown = true;
+            avr_putf("%s:\n", e->label);
+            return;
+        }
+        avr_putf("%s:\n", san);
+    }
+}
+
+/* ---- 8080 -> AVR instruction translation ---- */
+
+static bool avr_op16(const char *operand, word target, byte dstRec,
+                     char *out, size_t outsz, word *mark)
+{
+    char ref[128];
+    z80_ref(operand, target, dstRec, ref, sizeof ref);
+    if (ref[0] == '@') {
+        *mark = target;
+        snprintf(out, outsz, "@@@%04X@@@", (unsigned)target);
+    } else {
+        snprintf(out, outsz, "%s", ref);
+    }
+    return ref[0] != '@';
+}
+
+/* map 8080 condition code to AVR branch (inverse: skip when condition false) */
+static const char *avr_br_inv(const char *cc)
+{
+    if (strcmp(cc, "C") == 0) return "brcc";     /* jump if C -> skip if NC */
+    if (strcmp(cc, "NC") == 0) return "brcs";    /* jump if NC -> skip if C */
+    if (strcmp(cc, "Z") == 0) return "brne";     /* jump if Z -> skip if NZ */
+    if (strcmp(cc, "NZ") == 0) return "breq";    /* jump if NZ -> skip if Z */
+    if (strcmp(cc, "M") == 0) return "brpl";     /* jump if M(neg) -> skip if pos */
+    if (strcmp(cc, "P") == 0) return "brmi";     /* jump if P(pos) -> skip if neg */
+    if (strcmp(cc, "PE") == 0) return NULL;      /* parity - no direct AVR equivalent */
+    if (strcmp(cc, "PO") == 0) return NULL;
+    return NULL;
+}
+
+static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
+                          word baseAddr, byte dstRec, char *out, size_t outsz,
+                          word *markTarget);
+
+void AVR_Code(void)
+{
+    char text[96], out[256];
+    size_t m;
+    word markTarget = 0;
+    bool ok;
+    (void)baseAddr;
+    if (!avrActive)
+        return;
+    m = line[0];
+    if (m >= sizeof text)
+        m = sizeof text - 1;
+    memcpy(text, &line[1], m);
+    text[m] = 0;
+    z80_trim(text);
+    if (baseAddr == avrMainAddr && avrHaveMain && !avrEntryPlaced) {
+        avr_put("ASM_START:\n");
+        avrEntryPlaced = true;
+    }
+    ok = avr_translate(text, NULL, 0, baseAddr, dstRec,
+        out, sizeof out, &markTarget);
+    if (ok) {
+        avr_put(out);
+        avr_put("\n");
+    } else {
+        avr_putf("\t; WARNING: untranslated 8080 '%s'\n", text);
+    }
+    avrCodePos += m > 0 ? 1 : 0;
+    if (m > 0)
+        avrCodePos++;  /* rough estimate */
+}
+
+/* split a line into whitespace-separated tokens (up to 8) */
+static int avr_split(char *line, char *tok[], int maxtok)
+{
+    int nt = 0;
+    char *p = line;
+    while (*p && nt < maxtok) {
+        while (*p == ' ' || *p == '\t')
+            p++;
+        if (*p == 0 || *p == ';')
+            break;
+        tok[nt++] = p;
+        while (*p && *p != ' ' && *p != '\t' && *p != ';')
+            p++;
+        if (*p) {
+            *p++ = 0;
+        }
+    }
+    return nt;
+}
+
+static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
+                          word baseAddr, byte dstRec, char *out, size_t outsz,
+                          word *markTarget)
+{
+    char *tok[8];
+    int nt;
+    const char *r1, *r2;
+    char a1[128];
+    word target = 0;
+    (void)baseAddr;
+    (void)opBytes;
+    (void)opByteCnt;
+    *markTarget = 0;
+
+    nt = avr_split(line, tok, 8);
+    if (nt == 0)
+        return false;
+
+    /* separate trailing comment tokens */
+    {
+        int i;
+        for (i = 1; i < nt; i++) {
+            if (tok[i][0] == ';') {
+                nt = i;
+                break;
+            }
+        }
+    }
+
+#define OP(i) (i < nt ? tok[i] : "")
+
+    /* label definitions: "NAME:" */
+    {
+        size_t L = strlen(line);
+        if (L > 0 && line[L - 1] == ':') {
+            char san[96];
+            z80_sanname(line, san, sizeof san);
+            /* strip trailing colon */
+            {
+                size_t n = strlen(san);
+                if (n > 0 && san[n - 1] == ':')
+                    san[n - 1] = 0;
+            }
+            snprintf(out, outsz, "%s:", san);
+            return true;
+        }
+    }
+
+    /* comments / procedure markers */
+    if (line[0] == ';') {
+        snprintf(out, outsz, "%s", line);
+        return true;
+    }
+
+    if (strcmp(tok[0], "ADC") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tADC\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "ADD") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tADD\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "ADI") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tLDI\tr17,%s\n\tADD\tr16,r17", OP(1));
+        return true;
+    }
+    if (strcmp(tok[0], "ANA") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tAND\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "ANI") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tANDI\tr16,%s", OP(1));
+        return true;
+    }
+    if (strcmp(tok[0], "CALL") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tCALL\t%s", a1);
+        return true;
+    }
+    if (strcmp(tok[0], "CMA") == 0) {
+        snprintf(out, outsz, "\tCOM\tr16");
+        return true;
+    }
+    if (strcmp(tok[0], "CMP") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tCP\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "CPI") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tCPI\tr16,%s", OP(1));
+        return true;
+    }
+    if (strcmp(tok[0], "DAD") == 0 && nt == 2 && (r1 = avr_regpair(OP(1))) != NULL) {
+        /* HL = HL + rpair:  ADD r28, rpairL; ADC r29, rpairH */
+        if (strcmp(r1, "X") == 0) {
+            snprintf(out, outsz, "\tADD\tr28,r26\n\tADC\tr29,r27");
+        } else if (strcmp(r1, "Z") == 0) {
+            snprintf(out, outsz, "\tADD\tr28,r30\n\tADC\tr29,r31");
+        } else if (strcmp(r1, "Y") == 0) {
+            snprintf(out, outsz, "\tADD\tr28,r28\n\tADC\tr29,r29");
+        } else {
+            return false;
+        }
+        return true;
+    }
+    if (strcmp(tok[0], "DCR") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        if (strcmp(r1, "Y") == 0) {
+            snprintf(out, outsz, "\tDEC\tr28");
+        } else if (strcmp(r1, "Z") == 0) {
+            snprintf(out, outsz, "\tDEC\tr30");
+        } else if (strcmp(r1, "X") == 0) {
+            snprintf(out, outsz, "\tDEC\tr26");
+        } else {
+            snprintf(out, outsz, "\tDEC\t%s", r1);
+        }
+        return true;
+    }
+    if (strcmp(tok[0], "DI") == 0) {
+        snprintf(out, outsz, "\tCLI");
+        return true;
+    }
+    if (strcmp(tok[0], "EI") == 0) {
+        snprintf(out, outsz, "\tSEI");
+        return true;
+    }
+    if (strcmp(tok[0], "HLT") == 0) {
+        snprintf(out, outsz, "\tRJMP\t.-2");
+        return true;
+    }
+    if (strcmp(tok[0], "IN") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tIN\tr16,%s", OP(1));
+        return true;
+    }
+    if (strcmp(tok[0], "INR") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        if (strcmp(r1, "Y") == 0) {
+            snprintf(out, outsz, "\tINC\tr28");
+        } else if (strcmp(r1, "Z") == 0) {
+            snprintf(out, outsz, "\tINC\tr30");
+        } else if (strcmp(r1, "X") == 0) {
+            snprintf(out, outsz, "\tINC\tr26");
+        } else {
+            snprintf(out, outsz, "\tINC\t%s", r1);
+        }
+        return true;
+    }
+    if (strcmp(tok[0], "JMP") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tJMP\t%s", a1);
+        return true;
+    }
+    if (strcmp(tok[0], "JC") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tBRCC\tskip_%s\n\tJMP\t%s\nskip_%s:", a1, a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "JNC") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tBRCS\tskip_%s\n\tJMP\t%s\nskip_%s:", a1, a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "JZ") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tBRNE\tskip_%s\n\tJMP\t%s\nskip_%s:", a1, a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "JNZ") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tBREQ\tskip_%s\n\tJMP\t%s\nskip_%s:", a1, a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "JM") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tBRPL\tskip_%s\n\tJMP\t%s\nskip_%s:", a1, a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "JP") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tBRMI\tskip_%s\n\tJMP\t%s\nskip_%s:", a1, a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "LDA") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tLDS\tr16,%s", a1);
+        return true;
+    }
+    if (strcmp(tok[0], "LDAX") == 0 && nt == 2) {
+        if (strcmp(OP(1), "B") == 0) {
+            snprintf(out, outsz, "\tLD\tr16,X+");
+            return true;
+        }
+        if (strcmp(OP(1), "D") == 0) {
+            snprintf(out, outsz, "\tLD\tr16,Z+");
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(tok[0], "LHLD") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tLDS\tr28,%s\n\tLDS\tr29,%s+1", a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "LXI") == 0 && nt == 3) {
+        if (strcmp(OP(1), "SP") == 0 && strncmp(OP(2), "@STACK", 6) == 0) {
+            char san[96];
+            z80_sanname(OP(2), san, sizeof san);
+            snprintf(out, outsz, "\t; SP <- %s", san);
+            return true;
+        }
+        if (strcmp(OP(1), "B") == 0) {
+            snprintf(out, outsz, "\tLDI\tr27,%s\n\tLDI\tr26,%s", OP(2), OP(2));
+            return true;
+        }
+        if (strcmp(OP(1), "D") == 0) {
+            snprintf(out, outsz, "\tLDI\tr31,%s\n\tLDI\tr30,%s", OP(2), OP(2));
+            return true;
+        }
+        if (strcmp(OP(1), "H") == 0) {
+            snprintf(out, outsz, "\tLDI\tr29,%s\n\tLDI\tr28,%s", OP(2), OP(2));
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(tok[0], "MOV") == 0 && nt == 3 &&
+        (r1 = avr_reg(OP(1))) != NULL && (r2 = avr_reg(OP(2))) != NULL) {
+        if (strcmp(r1, "Y") == 0 || strcmp(r2, "Y") == 0 ||
+            strcmp(r1, "Z") == 0 || strcmp(r2, "Z") == 0 ||
+            strcmp(r1, "X") == 0 || strcmp(r2, "X") == 0) {
+            snprintf(out, outsz, "; WARNING: MOV with pointer reg not fully translated");
+            return true;
+        }
+        snprintf(out, outsz, "\tMOV\t%s,%s", r1, r2);
+        return true;
+    }
+    if (strcmp(tok[0], "MVI") == 0 && nt == 3 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tLDI\t%s,%s", r1, OP(2));
+        return true;
+    }
+    if (strcmp(tok[0], "NOP") == 0) {
+        snprintf(out, outsz, "\tNOP");
+        return true;
+    }
+    if (strcmp(tok[0], "ORA") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tOR\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "ORI") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tORI\tr16,%s", OP(1));
+        return true;
+    }
+    if (strcmp(tok[0], "OUT") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tOUT\t%s,r16", OP(1));
+        return true;
+    }
+    if (strcmp(tok[0], "PCHL") == 0) {
+        snprintf(out, outsz, "\tMOVW\tZ,r28\n\tIJMP");
+        return true;
+    }
+    if (strcmp(tok[0], "POP") == 0 && nt == 2) {
+        if (strcmp(OP(1), "B") == 0) {
+            snprintf(out, outsz, "\tPOP\tr26\n\tPOP\tr27");
+            return true;
+        }
+        if (strcmp(OP(1), "D") == 0) {
+            snprintf(out, outsz, "\tPOP\tr30\n\tPOP\tr31");
+            return true;
+        }
+        if (strcmp(OP(1), "H") == 0) {
+            snprintf(out, outsz, "\tPOP\tr28\n\tPOP\tr29");
+            return true;
+        }
+        if (strcmp(OP(1), "PSW") == 0) {
+            snprintf(out, outsz, "\tPOP\tr16");
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(tok[0], "PUSH") == 0 && nt == 2) {
+        if (strcmp(OP(1), "B") == 0) {
+            snprintf(out, outsz, "\tPUSHR27\n\tPUSHR26");
+            return true;
+        }
+        if (strcmp(OP(1), "D") == 0) {
+            snprintf(out, outsz, "\tPUSHR31\n\tPUSHR30");
+            return true;
+        }
+        if (strcmp(OP(1), "H") == 0) {
+            snprintf(out, outsz, "\tPUSHR29\n\tPUSHR28");
+            return true;
+        }
+        if (strcmp(OP(1), "PSW") == 0) {
+            snprintf(out, outsz, "\tPUSHR16");
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(tok[0], "RET") == 0) {
+        snprintf(out, outsz, "\tRET");
+        return true;
+    }
+    if (strcmp(tok[0], "SBB") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tSBC\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "SHLD") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tSTS\t%s,r28\n\tSTS\t%s+1,r29", a1, a1);
+        return true;
+    }
+    if (strcmp(tok[0], "SPHL") == 0) {
+        snprintf(out, outsz, "\tOUT\tSPL,r28\n\tOUT\tSPH,r29");
+        return true;
+    }
+    if (strcmp(tok[0], "STA") == 0 && nt == 2) {
+        word mk = 0;
+        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\tSTS\t%s,r16", a1);
+        return true;
+    }
+    if (strcmp(tok[0], "STAX") == 0 && nt == 2) {
+        if (strcmp(OP(1), "B") == 0) {
+            snprintf(out, outsz, "\tST\tX+,r16");
+            return true;
+        }
+        if (strcmp(OP(1), "D") == 0) {
+            snprintf(out, outsz, "\tST\tZ+,r16");
+            return true;
+        }
+        return false;
+    }
+    if (strcmp(tok[0], "SUB") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tSUB\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "SUI") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tSUBI\tr16,%s", OP(1));
+        return true;
+    }
+    if (strcmp(tok[0], "XCHG") == 0) {
+        snprintf(out, outsz, "; WARNING: XCHG not translated");
+        return true;
+    }
+    if (strcmp(tok[0], "XRA") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
+        snprintf(out, outsz, "\tEOR\tr16,%s", r1);
+        return true;
+    }
+    if (strcmp(tok[0], "XRI") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tEORI\tr16,%s", OP(1));
+        return true;
+    }
+    return false;
+}
+
+void AVR_Stmt(void)
+{
+    if (!avrActive)
+        return;
+    avr_putf("\t; STATEMENT # %u\n", (unsigned)stmtNo);
+}
+
+void AVR_IntVec(word addr, word target)
+{
+    char ha[16], ht[16];
+    if (!avrActive)
+        return;
+    avr_hex(ha, addr);
+    avr_hex(ht, target);
+    avr_putf("\t; WARNING: interrupt vector at %s -> %s not emitted\n", ha, ht);
+}
+
+void AVR_End(void)
+{
+    char hdr[512];
+    size_t hlen, off;
+    if (!avrActive) {
+        avrActive = false;
+        return;
+    }
+    avrActive = false;
+    if (errorLevel != 0 || avrFailed) {
+        CloseF(&asmFile);
+        DeletF(&asmFile);
+        return;
+    }
+    /* stack reservation */
+    avr_putf("\n; ---- stack ----\n%s_STACK:\n\t.space\t%u\n%s_STACK_ORIGIN:\t.equ\t%s_STACK+%u\n",
+        avrMod[0] ? avrMod : "M", (unsigned)avrStackNeed,
+        avrMod[0] ? avrMod : "M", avrMod[0] ? avrMod : "M", (unsigned)avrStackNeed);
+    /* header */
+    off = 0;
+    off += (size_t)snprintf(hdr + off, sizeof hdr - off,
+        "; %s.asm - AVR assembly generated by the PL/M-80 compiler\n"
+        "; Assemble with: avr-gcc -mmcu=atmega328p -o %s.elf %s.asm\n"
+        "; Default origin is 0; set org() for a different load address.\n",
+        avrModRaw[0] ? avrModRaw : "out",
+        avrModRaw[0] ? avrModRaw : "out",
+        avrModRaw[0] ? avrModRaw : "out");
+    if (z80orgSet) {
+        char orghex[16];
+        avr_hex(orghex, z80orgAddr);
+        off += (size_t)snprintf(hdr + off, sizeof hdr - off, "\t.org\t%s\n", orghex);
+    }
+    if (avrHaveMain && avrEntryPlaced)
+        off += (size_t)snprintf(hdr + off, sizeof hdr - off, "\trjmp\tASM_START\n");
+    hlen = off;
+    Fwrite(&asmFile, (pointer)hdr, (word)hlen);
+    off = 0;
+    while (off < avroutLen) {
+        word chunk = (word)((avroutLen - off > 4096) ? 4096 : avroutLen - off);
+        Fwrite(&asmFile, (pointer)(avrout + off), chunk);
         off += chunk;
     }
     Fflush(&asmFile);
