@@ -59,6 +59,7 @@ file_t asmFile;
 word z80orgAddr = 0;
 bool z80orgSet = false;
 bool z80header = false;
+byte machineTarget = MACHINE_Z80;
 file_t conFile;
 file_t tx1File;
 file_t tx2File;
