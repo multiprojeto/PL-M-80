@@ -1022,6 +1022,40 @@ static const char *avr_regpair(const char *s)
     return NULL;
 }
 
+/* parse an 8080 numeric constant (optional H/B/O/Q/D suffix) into *val.
+ * returns true on success, false if the operand is not a plain number
+ * (e.g. a symbolic label address). */
+static bool avr_parse_num(const char *s, word *val)
+{
+    size_t len = strlen(s);
+    size_t dlen = len;
+    byte radix = 10;
+    if (len == 0)
+        return false;
+    switch (s[len - 1]) {
+    case 'H': case 'h': radix = 16; dlen = len - 1; break;
+    case 'B': case 'b': radix = 2;  dlen = len - 1; break;
+    case 'O': case 'o': radix = 8;  dlen = len - 1; break;
+    case 'Q': case 'q': radix = 8;  dlen = len - 1; break;
+    case 'D': case 'd': radix = 10; dlen = len - 1; break;
+    default:            radix = 10; dlen = len;     break;
+    }
+    word v = 0;
+    for (size_t i = 0; i < dlen; i++) {
+        char c = s[i];
+        byte digit;
+        if (c >= '0' && c <= '9') digit = c - '0';
+        else if (c >= 'A' && c <= 'F') digit = c - 'A' + 10;
+        else if (c >= 'a' && c <= 'f') digit = c - 'a' + 10;
+        else return false;
+        if (digit >= radix)
+            return false;
+        v = (word)(v * radix + digit);
+    }
+    *val = v;
+    return true;
+}
+
 /* Resolve a 16-bit symbolic operand to its asm label.
  * target = compiler address from opBytes (for shadowed names),
  * dstRec = fixup kind (5 = external: keep the plain name). */
@@ -3073,12 +3107,12 @@ static int avr_split(char *line, char *tok[], int maxtok)
     int nt = 0;
     char *p = line;
     while (*p && nt < maxtok) {
-        while (*p == ' ' || *p == '\t')
+        while (*p == ' ' || *p == '\t' || *p == ',')
             p++;
         if (*p == 0 || *p == ';')
             break;
         tok[nt++] = p;
-        while (*p && *p != ' ' && *p != '\t' && *p != ';')
+        while (*p && *p != ' ' && *p != '\t' && *p != ',' && *p != ';')
             p++;
         if (*p) {
             *p++ = 0;
@@ -3170,6 +3204,31 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
     }
     if (strcmp(tok[0], "CMA") == 0) {
         snprintf(out, outsz, "\tCOM\tr16");
+        return true;
+    }
+    /* RAL / RAR: rotate accumulator left/right through carry.
+     * AVR ROL/ROR r16 do exactly this (bit 7<->carry, carry->bit0/bit7). */
+    if (strcmp(tok[0], "RAL") == 0) {
+        snprintf(out, outsz, "\tROL\tr16");
+        return true;
+    }
+    if (strcmp(tok[0], "RAR") == 0) {
+        snprintf(out, outsz, "\tROR\tr16");
+        return true;
+    }
+    /* RLC / RRC: rotate left/right (bit 7<->carry AND bit 0/7, carry does
+     * NOT feed bit 0/7). AVR has no single instruction; use BST/LSL/BLD or
+     * BST/LSR/BLD. */
+    if (strcmp(tok[0], "RLC") == 0) {
+        snprintf(out, outsz, "\tBST\tr16,7\n\tLSL\tr16\n\tBLD\tr16,0");
+        return true;
+    }
+    if (strcmp(tok[0], "RRC") == 0) {
+        snprintf(out, outsz, "\tBST\tr16,0\n\tLSR\tr16\n\tBLD\tr16,7");
+        return true;
+    }
+    if (strcmp(tok[0], "NEG") == 0) {
+        snprintf(out, outsz, "\tNEG\tr16");
         return true;
     }
     if (strcmp(tok[0], "CMP") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
@@ -3282,6 +3341,18 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         snprintf(out, outsz, "\tBRMI\tskip_%s\n\tJMP\t%s\nskip_%s:", a1, a1, a1);
         return true;
     }
+    /* J cc,addr: combined conditional jump (8080 "J cc,addr" form).
+     * Uses the same safe skip/jmp pattern as JC/JZ/etc. */
+    if (strcmp(tok[0], "J") == 0 && nt == 3) {
+        const char *br = avr_br_inv(OP(1));
+        if (br == NULL)
+            return false;   /* parity conditions have no AVR equivalent */
+        word mk = 0;
+        if (!avr_op16(OP(2), target, dstRec, a1, sizeof a1, &mk))
+            *markTarget = mk;
+        snprintf(out, outsz, "\t%s\tskip_%s\n\tJMP\t%s\nskip_%s:", br, a1, a1, a1);
+        return true;
+    }
     if (strcmp(tok[0], "LDA") == 0 && nt == 2) {
         word mk = 0;
         if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
@@ -3308,25 +3379,51 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         return true;
     }
     if (strcmp(tok[0], "LXI") == 0 && nt == 3) {
-        if (strcmp(OP(1), "SP") == 0 && strncmp(OP(2), "@STACK", 6) == 0) {
+        const char *rp = OP(1);
+        const char *imm = OP(2);
+        if (strcmp(rp, "SP") == 0 && strncmp(imm, "@STACK", 6) == 0) {
             char san[96];
-            z80_sanname(OP(2), san, sizeof san);
+            z80_sanname(imm, san, sizeof san);
             snprintf(out, outsz, "\t; SP <- %s", san);
             return true;
         }
-        if (strcmp(OP(1), "B") == 0) {
-            snprintf(out, outsz, "\tLDI\tr27,%s\n\tLDI\tr26,%s", OP(2), OP(2));
+        /* pick the low/high AVR registers for the pair */
+        const char *lo = NULL, *hi = NULL;
+        if (strcmp(rp, "B") == 0) { lo = "r26"; hi = "r27"; }
+        else if (strcmp(rp, "D") == 0) { lo = "r30"; hi = "r31"; }
+        else if (strcmp(rp, "H") == 0) { lo = "r28"; hi = "r29"; }
+        else if (strcmp(rp, "SP") == 0) { lo = "r28"; hi = "r29"; }
+        else return false;
+        word val;
+        if (!avr_parse_num(imm, &val)) {
+            /* symbolic immediate: avr-gas has no high()/low() operator,
+               so we cannot split a 16-bit address into two LDIs */
+            return false;
+        }
+        if (strcmp(rp, "SP") == 0) {
+            snprintf(out, outsz, "\tLDI\t%s,%u\n\tLDI\t%s,%u\n\tOUT\tSPL,%s\n\tOUT\tSPH,%s",
+                lo, (unsigned)(val & 0xff), hi, (unsigned)(val >> 8), lo, hi);
             return true;
         }
-        if (strcmp(OP(1), "D") == 0) {
-            snprintf(out, outsz, "\tLDI\tr31,%s\n\tLDI\tr30,%s", OP(2), OP(2));
-            return true;
-        }
-        if (strcmp(OP(1), "H") == 0) {
-            snprintf(out, outsz, "\tLDI\tr29,%s\n\tLDI\tr28,%s", OP(2), OP(2));
-            return true;
-        }
-        return false;
+        snprintf(out, outsz, "\tLDI\t%s,%u\n\tLDI\t%s,%u",
+            hi, (unsigned)(val >> 8), lo, (unsigned)(val & 0xff));
+        return true;
+    }
+    /* INX rp / DCX rp: 16-bit increment/decrement of a pointer pair.
+     * AVR ADIW/SBIW operate on X=r26:r27, Y=r28:r29, Z=r30:r31. */
+    if (strcmp(tok[0], "INX") == 0 && nt == 2) {
+        if (strcmp(OP(1), "B") == 0) snprintf(out, outsz, "\tADIW\tr26,1");
+        else if (strcmp(OP(1), "D") == 0) snprintf(out, outsz, "\tADIW\tr30,1");
+        else if (strcmp(OP(1), "H") == 0) snprintf(out, outsz, "\tADIW\tr28,1");
+        else return false;
+        return true;
+    }
+    if (strcmp(tok[0], "DCX") == 0 && nt == 2) {
+        if (strcmp(OP(1), "B") == 0) snprintf(out, outsz, "\tSBIW\tr26,1");
+        else if (strcmp(OP(1), "D") == 0) snprintf(out, outsz, "\tSBIW\tr30,1");
+        else if (strcmp(OP(1), "H") == 0) snprintf(out, outsz, "\tSBIW\tr28,1");
+        else return false;
+        return true;
     }
     if (strcmp(tok[0], "MOV") == 0 && nt == 3 &&
         (r1 = avr_reg(OP(1))) != NULL && (r2 = avr_reg(OP(2))) != NULL) {
@@ -3377,26 +3474,26 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
             return true;
         }
         if (strcmp(OP(1), "PSW") == 0) {
-            snprintf(out, outsz, "\tPOP\tr16");
+            snprintf(out, outsz, "\tPOP\tr16\n\tOUT\tSREG,r16");
             return true;
         }
         return false;
     }
     if (strcmp(tok[0], "PUSH") == 0 && nt == 2) {
         if (strcmp(OP(1), "B") == 0) {
-            snprintf(out, outsz, "\tPUSHR27\n\tPUSHR26");
+            snprintf(out, outsz, "\tPUSH\tr27\n\tPUSH\tr26");
             return true;
         }
         if (strcmp(OP(1), "D") == 0) {
-            snprintf(out, outsz, "\tPUSHR31\n\tPUSHR30");
+            snprintf(out, outsz, "\tPUSH\tr31\n\tPUSH\tr30");
             return true;
         }
         if (strcmp(OP(1), "H") == 0) {
-            snprintf(out, outsz, "\tPUSHR29\n\tPUSHR28");
+            snprintf(out, outsz, "\tPUSH\tr29\n\tPUSH\tr28");
             return true;
         }
         if (strcmp(OP(1), "PSW") == 0) {
-            snprintf(out, outsz, "\tPUSHR16");
+            snprintf(out, outsz, "\tIN\tr16,SREG\n\tPUSH\tr16");
             return true;
         }
         return false;
@@ -3446,8 +3543,15 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         snprintf(out, outsz, "\tSUBI\tr16,%s", OP(1));
         return true;
     }
+    /* SBI data: subtract immediate with borrow. AVR SBCI Rd,K does this
+     * directly (Rd = Rd - K - C). */
+    if (strcmp(tok[0], "SBI") == 0 && nt == 2) {
+        snprintf(out, outsz, "\tSBCI\tr16,%s", OP(1));
+        return true;
+    }
     if (strcmp(tok[0], "XCHG") == 0) {
-        snprintf(out, outsz, "; WARNING: XCHG not translated");
+        /* exchange DE (Z=r31:r30) with HL (Y=r29:r28) via scratch r17 */
+        snprintf(out, outsz, "\tMOV\tr17,r28\n\tMOV\tr28,r30\n\tMOV\tr30,r17\n\tMOV\tr17,r29\n\tMOV\tr29,r31\n\tMOV\tr31,r17");
         return true;
     }
     if (strcmp(tok[0], "XRA") == 0 && nt == 2 && (r1 = avr_reg(OP(1))) != NULL) {
