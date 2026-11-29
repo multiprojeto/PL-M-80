@@ -1745,6 +1745,26 @@ void Z80_Stmt(void);
 void Z80_IntVec(word addr, word target);
 void Z80_End(void);
 
+/* machine target selection */
+#define MACHINE_Z80 0
+#define MACHINE_AVR 1
+extern byte machineTarget;
+
+/* z80asm.c - AVR/Arduino Uno assembly output */
+void AVR_Begin(void);
+void AVR_AtPrescan(void);
+void AVR_DataVarBegin(word seg, word addr, bool emit, word infoNorm);
+void AVR_DataVarEnd(void);
+void AVR_DataValue(word val);
+void AVR_DataSymRef(bool isExt, word val);
+void AVR_DataWalk(void);
+void AVR_DataFlush(void);
+void AVR_Label(void);
+void AVR_Code(void);
+void AVR_Stmt(void);
+void AVR_IntVec(word addr, word target);
+void AVR_End(void);
+
 /* version.c */
 void showVersion(FILE *fp, bool full);
 
