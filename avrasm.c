@@ -71,7 +71,8 @@ static bool avr_pool_symbol(const char *imm, char *out, size_t outsz)
         strncpy(name, tmp, split); name[split] = 0;
         sprintf(disp, "%s", tmp + split);
     } else {
-        sprintf(name, "%s", tmp);
+        strncpy(name, tmp, sizeof name - 1);
+        name[sizeof name - 1] = 0;
     }
     /* resolve the name part to its prefixed label (applies the AVRRT_ prefix) */
     {
@@ -842,7 +843,7 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
 
 void AVR_Code(void)
 {
-    char text[96], out[256];
+    char text[96], out[300];
     size_t m;
     size_t tlen;
     word markTarget = 0;
@@ -953,7 +954,7 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
             /* PUBLIC procedure entry points must be visible across objects so
              * CALL P0034 from a program module resolves to avrrt.o at link time. */
             zent_t *e = z80_find_code(san);
-            char tmp[160];
+            char tmp[256];
             if (e && e->pub) {
                 sprintf(tmp, ".global %s\n%s:", san, san);
                 sprintf(out, "%s", tmp);
@@ -1233,7 +1234,7 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
 
     /* 8-bit ALU immediate: ADI / SUI / SBI / ANI / XRI / ORI / CPI.
      * Guard on the opcode so other nt==2 instructions (CALL addr, JMP addr,
-     * INR r, DCR r, …) fall through to their own handlers instead of being
+     * INR r, DCR r, â¦) fall through to their own handlers instead of being
      * rejected here when the operand is a symbolic label rather than a number. */
     if (nt == 2 &&
         (strcmp(tok[0], "ADI") == 0 || strcmp(tok[0], "SUI") == 0 ||
