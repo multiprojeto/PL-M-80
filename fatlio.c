@@ -41,7 +41,7 @@ static byte errStrTable[] = {
     "\x1C" "NULL FILE EXTENSION\0"
     "\xFE" "ATTEMPT TO READ PAST EOF\0"};
 
-static word off, slen;  // global for nested function
+static word off, slen;  /* global for nested function*/
 
 
 static void xFindErrStr(word errNum)
@@ -85,9 +85,9 @@ void FatlIO(file_t *fileP, word errNum)
         PrintStr(&errStrTable[off], (byte)slen);
     }
     PrintStr(aTerminate, Length(aTerminate));
-    //if (debugFlag )
-    //  REBOOTVECTOR();
-    //else
+    /*if (debugFlag )*/
+    /*  REBOOTVECTOR();*/
+    /*else*/
         Exit();
 } /* FatlIO() */
 
