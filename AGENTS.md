@@ -40,7 +40,7 @@ AVR sample sources live outside the repo (e.g. `/tmp/avrmtest/m.plm`, `/tmp/avrt
 1. **ISO C90 only** in new/edited C: no `//` comments, no `snprintf`/`vsnprintf`, no mixed declarations and code, no `for` initial declarations. Use `sprintf`.
 2. **`LXI rp,symbol`** must route through the literal pool (`avr_pool_add`) so `avr-gas` (no `low()/high()`) can load a 16-bit address via `.word` + two `LDS`.
 3. **Symbol prefixing**: pool entries must resolve names via `z80_ref()` so the `AVRRT_` module prefix is applied (`VAL` → `AVRRT_VAL`). See `avr_pool_symbol()` in `avrasm.c`.
-4. **Helper labels**: `@Pnnn` inline bodies are suppressed for AVR; `CALL P0029/P0030/P0034` (unqualified) resolve to `avrrt.o` at link time.
+4. **Helper labels**: `@Pnnn` inline bodies are suppressed for AVR; `CALL DIV16/MOD16/MUL16` (unqualified) resolve to `avrrt.o` at link time.
 5. **PUBLIC labels** get `.global` so cross-module `CALL`s match `avrrt.o` definitions.
 6. **Link** is freestanding: `-nostartfiles -Wl,-e,ASM_START`.
 7. **Language reference**: `LANG.md` is the implementation source for the PL/M-80 language subset. Consult it before adding or changing codegen for any PL/M construct.
@@ -55,7 +55,7 @@ AVR sample sources live outside the repo (e.g. `/tmp/avrmtest/m.plm`, `/tmp/avrt
 | `asmdef.c` / `asmdef.h` | Symbol table: `z80_ref()` (name resolution + `AVRRT_` prefixing), `z80_find_code()`, `zent_t` |
 | `z80asm.c` | Z80 backend (default target — do not break) |
 | `avrasm.c` / `avrasm.h` | **AVR backend**: `AVR_Code`, `AVR_Label`, `AVR_End`, literal pool, `LXI`→`LDS` |
-| `avrrt.plm` | AVR runtime library in PL/M (P0029 divide, P0030 modulo, P0034 multiply) |
+| `avrrt.plm` | AVR runtime library in PL/M (DIV16 divide, MOD16 modulo, MUL16 multiply) |
 | `Makefile` | `CFLAGS := -Wall -ansi -pedantic`; `SRC` includes `avrasm.c` |
 | `tests/run_tests.sh` | Z80 suite (`make check`) |
 
