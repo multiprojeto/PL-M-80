@@ -27,16 +27,16 @@
 
 /* lex item to icode */
 static byte tx1Aux1Map[] = {
-          0, 0, 0, 0, 0, 0, 0, 0,                       // LINEINFO, SYNTAXERROR, TOKENERROR, LIST, NOLIST, CODE, NOCODE, EJECT
-          0, 0, 0, 0, 0, 0, 0, 0,                       // INCLUDE, STMTCNT, LABELDEF, LOCALLABEL, JMP, JMPFALSE, PROCEDURE, SCOPE
-          0, 0, 0, 0, 0, 0, 0, 0,                       // END, DO, DOLOOP, WHILE, CASE, CASELABEL, IF, STATEMENT
-          0, 0, 0, 0, 0, 0, 0, 0,                       // CALL, RETURN, GO, GOTO, SEMICOLON, ENABLE, DISABLE, HALT
-          0, 0, 0, 0, I_IDENTIFIER, I_NUMBER, I_STRING, I_PLUSSIGN,  // EOF, AT, INITIAL, DATA, ...
+          0, 0, 0, 0, 0, 0, 0, 0,                       /* LINEINFO, SYNTAXERROR, TOKENERROR, LIST, NOLIST, CODE, NOCODE, EJECT*/
+          0, 0, 0, 0, 0, 0, 0, 0,                       /* INCLUDE, STMTCNT, LABELDEF, LOCALLABEL, JMP, JMPFALSE, PROCEDURE, SCOPE*/
+          0, 0, 0, 0, 0, 0, 0, 0,                       /* END, DO, DOLOOP, WHILE, CASE, CASELABEL, IF, STATEMENT*/
+          0, 0, 0, 0, 0, 0, 0, 0,                       /* CALL, RETURN, GO, GOTO, SEMICOLON, ENABLE, DISABLE, HALT*/
+          0, 0, 0, 0, I_IDENTIFIER, I_NUMBER, I_STRING, I_PLUSSIGN,  /* EOF, AT, INITIAL, DATA, ...*/
           I_MINUSSIGN, I_PLUS, I_MINUS, I_STAR, I_SLASH, I_MOD, I_COLONEQUALS, I_AND,
           I_OR, I_XOR, I_NOT, I_LT, I_LE, I_EQ, I_NE, I_GE,
-          I_GT, 0, 0, 0, 0, 0, 0, 0,                    // GT, COMMA, LPAREN, RPAREN, PERIOD, TO, BY, INVALID
-          0, 0, 0, 0,                                   // MODULE, XREFUSE, XREFDEF, EXTERNAL,
-          0, 0, 0, 0};                                  // BREAK, CONTINUE, REPEAT, UNTIL
+          I_GT, 0, 0, 0, 0, 0, 0, 0,                    /* GT, COMMA, LPAREN, RPAREN, PERIOD, TO, BY, INVALID*/
+          0, 0, 0, 0,                                   /* MODULE, XREFUSE, XREFDEF, EXTERNAL,*/
+          0, 0, 0, 0};                                  /* BREAK, CONTINUE, REPEAT, UNTIL*/
 
 
 byte tx1ToTx2Map[] = {
@@ -61,31 +61,31 @@ byte tx1ToTx2Map[] = {
 /* 0x10 - procedure, at, data, initial or external */
 
 byte tx1Aux2Map[] = {
-        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, // LINEINFO, SYNTAXERROR, TOKENERROR, LIST, NOLIST, CODE, NOCODE, EJECT
-        0x20, 0, 0, 0, 0, 0, 0x10, 0,                   // INCLUDE, STMTCNT, LABELDEF, LOCALLABEL, JMP, JMPFALSE, PROCEDURE, SCOPE
-        0, 0, 0, 0, 0, 0, 0, 0,                         // END, DO, DOLOOP, WHILE, CASE, CASELABEL, IF, STATEMENT
-        0, 0, 0, 0, 0, 0, 0, 0,                         // CALL, RETURN, GO, GOTO, SEMICOLON, ENABLE, DISABLE, HALT
-        0, 0x10, 0x10, 0x10, 0x80, 0x80, 0x80,0xC0,     // EOF, AT, INITIAL, DATA, IDENTIFIER, NUMBER, STRING, PLUSSIGN
-        0xC0,0xC0,0xC0,0xC0,0xC0,0xC0, 0x80,0xC0,       // MINUSSIGN, PLUS, MINUS, STAR, SLASH, MOD, COLONEQUALS, AND
-        0xC0,0xC0, 0x80,0xC0,0xC0,0xC0,0xC0,0xC0,       // OR, XOR, NOT, LT  , LE, EQ, NE, GE
-        0xC0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0,    // GT, COMMA, LPAREN, RPAREN, PERIOD, TO, BY, INVALID
-        0x20, 0, 0, 0x10,                               // MODULE, XREFUSE, XREFDEF, EXTERNAL
-        0, 0, 0, 0};                                    // BREAK, CONTINUE, REPEAT, UNTIL
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, /* LINEINFO, SYNTAXERROR, TOKENERROR, LIST, NOLIST, CODE, NOCODE, EJECT*/
+        0x20, 0, 0, 0, 0, 0, 0x10, 0,                   /* INCLUDE, STMTCNT, LABELDEF, LOCALLABEL, JMP, JMPFALSE, PROCEDURE, SCOPE*/
+        0, 0, 0, 0, 0, 0, 0, 0,                         /* END, DO, DOLOOP, WHILE, CASE, CASELABEL, IF, STATEMENT*/
+        0, 0, 0, 0, 0, 0, 0, 0,                         /* CALL, RETURN, GO, GOTO, SEMICOLON, ENABLE, DISABLE, HALT*/
+        0, 0x10, 0x10, 0x10, 0x80, 0x80, 0x80,0xC0,     /* EOF, AT, INITIAL, DATA, IDENTIFIER, NUMBER, STRING, PLUSSIGN*/
+        0xC0,0xC0,0xC0,0xC0,0xC0,0xC0, 0x80,0xC0,       /* MINUSSIGN, PLUS, MINUS, STAR, SLASH, MOD, COLONEQUALS, AND*/
+        0xC0,0xC0, 0x80,0xC0,0xC0,0xC0,0xC0,0xC0,       /* OR, XOR, NOT, LT  , LE, EQ, NE, GE*/
+        0xC0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0,    /* GT, COMMA, LPAREN, RPAREN, PERIOD, TO, BY, INVALID*/
+        0x20, 0, 0, 0x10,                               /* MODULE, XREFUSE, XREFDEF, EXTERNAL*/
+        0, 0, 0, 0};                                    /* BREAK, CONTINUE, REPEAT, UNTIL*/
 
 /*
-  ­®¬¥à äã­ªæ¨¨ ¤«ï ParseLexItems()
+  Â­Â®Â¬Â¥Ã  Ã¤Ã£Â­ÂªÃ¦Â¨Â¨ Â¤Â«Ã¯ ParseLexItems()
 */
 byte lexHandlerIdxTable[] = {
-    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     // LINEINFO, SYNTAXERROR, TOKENERROR, LIST, NOLIST, CODE, NOCODE, EJECT
-    0x12, 0, 0x13, 0x13, 0x13, 0x13, 7, 1,              // INCLUDE, STMTCNT, LABELDEF, LOCALLABEL, JMP, JMPFALSE, PROCEDURE, SCOPE
-    2, 6, 4, 5, 8, 0x13, 3, 9,                          // END, DO, DOLOOP, WHILE, CASE, CASELABEL, IF, STATEMENT
-    0xA, 0xB, 0xD, 0xC, 0xE, 0xF, 0xF, 0xF,             // CALL, RETURN, GO, GOTO, SEMICOLON, ENABLE, DISABLE, HALT
-    0x12, 0x10, 0x11, 0x11, 0x12, 0x12, 0x12, 0x12,     // EOF, AT, INITIAL, DATA, IDENTIFIER, NUMBER, STRING, PLUSSIGN
-    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     // MINUSSIGN, PLUS, MINUS, STAR, SLASH, MOD, COLONEQUALS, AND
-    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     // OR, XOR, NOT, LT  , LE, EQ, NE, GE
-    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     // GT, COMMA, LPAREN, RPAREN, PERIOD, TO, BY, INVALID
-    0x12, 0x12, 0x12,                                   // MODULE, XREFUSE, XREFDEF, EXTERNAL
-    0x14, 0x15, 0x16, 0x17};                            // BREAK, CONTINUE, REPEAT
+    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     /* LINEINFO, SYNTAXERROR, TOKENERROR, LIST, NOLIST, CODE, NOCODE, EJECT*/
+    0x12, 0, 0x13, 0x13, 0x13, 0x13, 7, 1,              /* INCLUDE, STMTCNT, LABELDEF, LOCALLABEL, JMP, JMPFALSE, PROCEDURE, SCOPE*/
+    2, 6, 4, 5, 8, 0x13, 3, 9,                          /* END, DO, DOLOOP, WHILE, CASE, CASELABEL, IF, STATEMENT*/
+    0xA, 0xB, 0xD, 0xC, 0xE, 0xF, 0xF, 0xF,             /* CALL, RETURN, GO, GOTO, SEMICOLON, ENABLE, DISABLE, HALT*/
+    0x12, 0x10, 0x11, 0x11, 0x12, 0x12, 0x12, 0x12,     /* EOF, AT, INITIAL, DATA, IDENTIFIER, NUMBER, STRING, PLUSSIGN*/
+    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     /* MINUSSIGN, PLUS, MINUS, STAR, SLASH, MOD, COLONEQUALS, AND*/
+    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     /* OR, XOR, NOT, LT  , LE, EQ, NE, GE*/
+    0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,     /* GT, COMMA, LPAREN, RPAREN, PERIOD, TO, BY, INVALID*/
+    0x12, 0x12, 0x12,                                   /* MODULE, XREFUSE, XREFDEF, EXTERNAL*/
+    0x14, 0x15, 0x16, 0x17};                            /* BREAK, CONTINUE, REPEAT*/
 
 
 byte tx1ItemLengths[] = {
@@ -98,7 +98,7 @@ byte tx1ItemLengths[] = {
 
 
 byte icodeToTx2Map[] = {
-    0 , T2_IDENTIFIER, T2_NUMBER, T2_PLUSSIGN, T2_MINUSSIGN, T2_PLUS, T2_MINUS, T2_STAR,    // I_STRING ...
+    0 , T2_IDENTIFIER, T2_NUMBER, T2_PLUSSIGN, T2_MINUSSIGN, T2_PLUS, T2_MINUS, T2_STAR,    /* I_STRING ...*/
     T2_SLASH, T2_MOD, T2_AND, T2_OR, T2_XOR, T2_NOT, T2_LT, T2_LE,
     T2_EQ, T2_NE, T2_GE, T2_GT, T2_ADDRESSOF, T2_UNARYMINUS, T2_STACKPTR, T2_INPUT,
     T2_OUTPUT, T2_CALL, T2_CALLVAR, T2_BYTEINDEX, T2_WORDINDEX, T2_COLONEQUALS, T2_MEMBER, T2_BASED,
@@ -160,7 +160,7 @@ void OptWrXrf()
 #pragma pack(pop)
     if (! XREF)
         return;
-    //!!! áâàãªâãàã «ãçè¥ ¨­¨æ¨ «¨§¨à®¢ âì â ª
+    /*!!! Ã¡Ã¢Ã Ã£ÂªÃ¢Ã£Ã Ã£ Â«Ã£Ã§Ã¨Â¥ Â¨Â­Â¨Ã¦Â¨Â Â«Â¨Â§Â¨Ã Â®Â¢Â Ã¢Ã¬ Ã¢Â Âª*/
     tmp.type = T2_65;
     tmp.info = curInfoP - botInfo;
     tmp.stmt = curStmtNum;
@@ -201,7 +201,7 @@ word WrTx2Item1Arg(byte arg1b, word arg2w)
 #pragma pack(push, 1)
     struct { byte arg1; word arg2; } tmp;
 #pragma pack(pop)
-    //!!! áâàãªâãàã «ãçè¥ ¨­¨æ¨ «¨§¨à®¢ âì â ª
+    /*!!! Ã¡Ã¢Ã Ã£ÂªÃ¢Ã£Ã Ã£ Â«Ã£Ã§Ã¨Â¥ Â¨Â­Â¨Ã¦Â¨Â Â«Â¨Â§Â¨Ã Â®Â¢Â Ã¢Ã¬ Ã¢Â Âª*/
     tmp.arg1 = arg1b;
     tmp.arg2 = arg2w;
     PutTx2ToFile((pointer)&tmp, 3);
@@ -213,7 +213,7 @@ word WrTx2Item2Arg(byte arg1b, word arg2w, word arg3w)
 #pragma pack(push, 1)
     struct { byte arg1; word arg2, arg3; } tmp;
 #pragma pack(pop)
-    //!!! áâàãªâãàã «ãçè¥ ¨­¨æ¨ «¨§¨à®¢ âì â ª
+    /*!!! Ã¡Ã¢Ã Ã£ÂªÃ¢Ã£Ã Ã£ Â«Ã£Ã§Ã¨Â¥ Â¨Â­Â¨Ã¦Â¨Â Â«Â¨Â§Â¨Ã Â®Â¢Â Ã¢Ã¬ Ã¢Â Âª*/
     tmp.arg1 = arg1b;
     tmp.arg2 = arg2w;
     tmp.arg3 = arg3w;
@@ -226,7 +226,7 @@ word WrTx2Item3Arg(byte arg1b, word arg2w, word arg3w, word arg4w)
 #pragma pack(push, 1)
     struct { byte arg1; word arg2, arg3, arg4; } tmp;
 #pragma pack(pop)
-    //!!! áâàãªâãàã «ãçè¥ ¨­¨æ¨ «¨§¨à®¢ âì â ª
+    /*!!! Ã¡Ã¢Ã Ã£ÂªÃ¢Ã£Ã Ã£ Â«Ã£Ã§Ã¨Â¥ Â¨Â­Â¨Ã¦Â¨Â Â«Â¨Â§Â¨Ã Â®Â¢Â Ã¢Ã¬ Ã¢Â Âª*/
     tmp.arg1 = arg1b;
     tmp.arg2 = arg2w;
     tmp.arg3 = arg3w;
@@ -273,17 +273,17 @@ void RdTx1Item()
 {
     word tx1ItemLen;
 
-    Fread(&tx1File, (pointer)&tx1Item, 1);      // read the lex item type
-    tx1ItemLen = tx1ItemLengths[tx1Item.type];  // get the size supplementary information
+    Fread(&tx1File, (pointer)&tx1Item, 1);      /* read the lex item type*/
+    tx1ItemLen = tx1ItemLengths[tx1Item.type];  /* get the size supplementary information*/
     if (tx1ItemLen != 0) {
         if (tx1ItemLen != 255) {                /* i.e. not a string */
-            Fread(&tx1File, (pointer)tx1Item.dataw, tx1ItemLen);    // read the words of data
+            Fread(&tx1File, (pointer)tx1Item.dataw, tx1ItemLen);    /* read the words of data*/
         } else {
-            Fread(&tx1File, (pointer)tx1Item.dataw, 2);             // read the length of string
+            Fread(&tx1File, (pointer)tx1Item.dataw, 2);             /* read the length of string*/
             tx1ItemLen = tx1Item.dataw[0];
-            Fread(&tx1File, (pointer)&tx1Item.dataw[1], tx1Item.dataw[0]);  // read the string itself
+            Fread(&tx1File, (pointer)&tx1Item.dataw[1], tx1Item.dataw[0]);  /* read the string itself*/
         }
     }
-    tx1Aux1 = tx1Aux1Map[tx1Item.type];     // ?precedence
-    tx1Aux2 = tx1Aux2Map[tx1Item.type];     // ?flags
+    tx1Aux1 = tx1Aux1Map[tx1Item.type];     /* ?precedence*/
+    tx1Aux2 = tx1Aux2Map[tx1Item.type];     /* ?flags*/
 }
