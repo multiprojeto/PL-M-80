@@ -105,8 +105,8 @@ static void SaveNMSfile()
             {
                 p = p - SymbolP(curSymbolP)->name[0] - 1;
                 /*
-                  надобность в структурах sym_t отпала, поэтому
-                  пересчитываем адреса под массив паскаль-строк
+                  ┬н┬а┬д┬о┬б┬н┬о├б├в├м ┬в ├б├в├а├г┬к├в├г├а┬а├е sym_t ┬о├в┬п┬а┬л┬а, ┬п┬о├н├в┬о┬м├г
+                  ┬п┬е├а┬е├б├з┬и├в├л┬в┬а┬е┬м ┬а┬д├а┬е├б┬а ┬п┬о┬д ┬м┬а├б├б┬и┬в ┬п┬а├б┬к┬а┬л├м-├б├в├а┬о┬к
                 */
                 while (curInfoP != 0) {
                     SetSymbol(p);
@@ -306,7 +306,7 @@ static void  ChkAbsoluteData()
 
 
 /*
-  в файле PLMAT.TMP найдены данные с префиксом AT (ADDR)
+  ┬в ├д┬а┬й┬л┬е PLMAT.TMP ┬н┬а┬й┬д┬е┬н├л ┬д┬а┬н┬н├л┬е ├б ┬п├а┬е├д┬и┬к├б┬о┬м AT (ADDR)
 */
 static void ParseAbsoluteData()
 {
@@ -363,11 +363,11 @@ static void Sub_75F7()
     topInfo = topMem;
     RevMemMov(ByteP(botMem), ByteP(botInfo), topInfo - botInfo + 1);
     /*
-      выделяем память под таблицу использования функций из PLM80.LIB
+      ┬в├л┬д┬е┬л├п┬е┬м ┬п┬а┬м├п├в├м ┬п┬о┬д ├в┬а┬б┬л┬и├ж├г ┬и├б┬п┬о┬л├м┬з┬о┬в┬а┬н┬и├п ├д├г┬н┬к├ж┬и┬й ┬и┬з PLM80.LIB
     */
     helpersP = botInfo - NUM_INTERNAL_FUNCS * 2;
     /*
-      выделяем память под метки
+      ┬в├л┬д┬е┬л├п┬е┬м ┬п┬а┬м├п├в├м ┬п┬о┬д ┬м┬е├в┬к┬и
     */
     localLabelsP = helpersP - (localLabelCnt + 1) * 2;
     w381E = localLabelsP - (localLabelCnt + 1);
@@ -422,7 +422,7 @@ void Sub_6EE0()
     CreateNMSfile();
     SaveNMSfile();
 #ifdef _DEBUG
-    symMode = 0;    // use hex for symbols as info updated to final pstr locations
+    symMode = 0;    /* use hex for symbols as info updated to final pstr locations*/
 #endif
     Sub_711F();
     Sub_719D();
