@@ -122,7 +122,7 @@ check "program with helper calls compiles" test -f "$run/arith.asm"
 
 # Check that CALLs to helpers are present (not inline implementations)
 check "contains CALL P0034 (multiply)" grep -q 'CALL.*P0034' "$run/arith.asm"
-check "contains CALL for subtraction (P0095)" grep -q 'CALL.*P0095' "$run/arith.asm"
+check "contains CALL P0095 (subtraction)" grep -q 'CALL.*P0095' "$run/arith.asm"
 check "contains CALL P0029 (divide)" grep -q 'CALL.*P0029' "$run/arith.asm"
 
 # Check for ASM_START label
@@ -183,8 +183,9 @@ fi
 echo "== AVR runtime library"
 run="$TMP/avrrtl"
 mkdir -p "$run"
-if [ -f "$top/avrrt.plm" ]; then
-    cp "$top/avrrt.plm" "$run/"
+AVRRT="$top/lib/avr/avrrt.plm"
+if [ -f "$AVRRT" ]; then
+    cp "$AVRRT" "$run/"
     ( cd "$run" && "$PLM" avrrt.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
     check "avrrt.plm compiles with MACHINE(avr)" test -f "$run/avrrt.asm"
     check "avrrt.asm contains P0029 divide helper" grep -q 'P0029:' "$run/avrrt.asm"
@@ -206,10 +207,13 @@ fi
 echo "== end-to-end with helpers"
 run="$TMP/e2e_helpers"
 mkdir -p "$run"
-if [ -f "$top/avrrt.plm" ] && command -v avr-gcc >/dev/null 2>&1; then
+if [ -f "$AVRRT" ] && command -v avr-gcc >/dev/null 2>&1; then
+    # Copy source files to run directory (output file location depends on input filename)
+    cp "$TMP/arith.plm" "$run/"
+    cp "$AVRRT" "$run/"
     # Compile program and runtime library separately
-    ( cd "$run" && "$PLM" "$TMP/arith.plm" 'MACHINE(avr)' noprint ) >/dev/null 2>&1
-    ( cd "$run" && "$PLM" "$top/avrrt.plm" 'MACHINE(avr)' noprint ) >/dev/null 2>&1
+    ( cd "$run" && "$PLM" arith.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
+    ( cd "$run" && "$PLM" avrrt.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
 
     if [ -f "$run/arith.asm" ] && [ -f "$run/avrrt.asm" ]; then
         # Assemble both
@@ -228,7 +232,7 @@ if [ -f "$top/avrrt.plm" ] && command -v avr-gcc >/dev/null 2>&1; then
             ok "AVR assembly skipped (not available)"
         fi
     else
-        ok "AVR assembly files not produced"
+        no "AVR assembly files produced"
     fi
 else
     ok "avr-gcc or avrrt.plm not available - skipping end-to-end"
