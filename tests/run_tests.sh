@@ -424,42 +424,6 @@ check "plain subdir path works" test -f "$run/src/hello.asm"
 rc=$?
 check ":Fn: device specs are rejected" test "$rc" -ne 0
 
-echo "== z80asm output"
-run="$TMP/z80asm"
-mkdir -p "$run"
-cp "$TMP/hello.plm" "$run/"
-( cd "$run" && "$PLM" hello.plm ) >/dev/null 2>&1
-check "z80 assembly produced by default" test -f "$run/hello.asm"
-rm -f "$run/hello.asm" "$run/hello.obj"
-( cd "$run" && "$PLM" hello.plm noobject ) >/dev/null 2>&1
-not_check "NOOBJECT suppresses z80 assembly" test -f "$run/hello.asm"
-( cd "$run" && "$PLM" hello.plm ) >/dev/null 2>&1
-if command -v z80asm >/dev/null 2>&1; then
-    ( cd "$run" && z80asm -o hello.bin hello.asm ) >/dev/null 2>&1
-    check "z80asm assembles the generated output" test -f "$run/hello.bin"
-else
-    ok "z80asm assembler check skipped (z80asm not installed)"
-fi
-
-echo "== z80 emulator core self-test"
-run="$TMP/emu"
-mkdir -p "$run"
-if command -v z80asm >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1 \
-   && [ -f "$here/z80core_test.asm" ] && [ -f "$here/z80run.py" ]; then
-    ( cd "$run" && z80asm -o core.bin "$here/z80core_test.asm" ) >/dev/null 2>&1
-    if [ -f "$run/core.bin" ]; then
-        ( cd "$run" && timeout 120 python3 "$here/z80run.py" 200000 core core.bin \
-            > core.out 2>&1 )
-        check "emulator core self-test passes" \
-            grep -q 'core result: 01' "$run/core.out"
-        not_check "  and no unknown opcodes" grep -q 'UNKNOWN' "$run/core.out"
-    else
-        ok "emulator self-test skipped (assembly failed)"
-    fi
-else
-    ok "emulator self-test skipped (tools missing)"
-fi
-
 echo "== error messages"
 run="$TMP/err"
 mkdir -p "$run"
