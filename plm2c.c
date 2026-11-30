@@ -26,7 +26,7 @@
 #include "plm.h"
 
 
-static byte bC259, bC25A;   // lifted to file scope
+static byte bC259, bC25A;   /* lifted to file scope*/
 
 
 static void Sub_6C54(byte arg1b)
@@ -38,7 +38,7 @@ static void Sub_6C54(byte arg1b)
 
 
 /*
-  �஡㥬 ��⨬���஢��� ���
+  à®¡ã¥¬ ®¯â¨¬¨§¨à®¢ âì ª®¤
 */
 static void m2p2_CheckOptimize(byte arg1b)
 {
@@ -57,7 +57,7 @@ static void m2p2_CheckOptimize(byte arg1b)
                             if (tx2op3[arg1b] != 0xff00)
                             {
                                 /*
-                                  ��⠢�塞 ��뫪� �� �।. ���祭��?
+                                  ®áâ ¢«ï¥¬ ááë«ªã ­  ¯à¥¤. §­ ç¥­¨¥?
                                 */
                                 tx2opc[tx2qp] = T2_OPTBACKREF;
                                 tx2op1[tx2qp] = arg1b;
@@ -77,7 +77,7 @@ static void m2p2_CheckOptimize(byte arg1b)
 }
 
 
-static bool isPtrVar;  // 㪠��⥫� (BASED, AT, INDEX � �)
+static bool isPtrVar;  /* ãª § â¥«ì (BASED, AT, INDEX ¨ â¤)*/
 
 
 static void m2p2_doOptimize(wpointer arg1wP)
@@ -208,7 +208,7 @@ static void Sub_6D52()
 
 
 /*
-  ��ࠡ�⪠ ������� T2_NUMBER, T2_IDENTIFIER, T2_LENGTH, T2_SIZE
+  ®¡à ¡®âª  ®¯ª®¤®¢ T2_NUMBER, T2_IDENTIFIER, T2_LENGTH, T2_SIZE
 */
 static void m2p2_doIdnOrNum()
 {
