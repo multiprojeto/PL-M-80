@@ -50,6 +50,181 @@ sed 's/$/\r/' "$TMP/hello.plm" > "$TMP/crlf.plm"
 # a 9 character name: fine without 8.3 limits (used by the limits test)
 cp "$TMP/hello.plm" "$TMP/toolongname.plm"
 
+# ---------------------------------------------------------------- language tests
+# Test: semicolons terminate every statement (not separators)
+cat > "$TMP/semicolon.plm" <<'EOF'
+SEMICOLON_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE B BYTE;
+  A = 1;
+  B = 2;
+  A = A + B;
+END SEMICOLON_TEST;
+EOF
+
+# Test: only two types BYTE and ADDRESS
+cat > "$TMP/types.plm" <<'EOF'
+TYPES_TEST: DO;
+  DECLARE BYTE_VAL BYTE;
+  DECLARE ADDR_VAL ADDRESS;
+  BYTE_VAL = 100;
+  ADDR_VAL = 5000;
+END TYPES_TEST;
+EOF
+
+# Test: arrays are 0-based
+cat > "$TMP/arrays.plm" <<'EOF'
+ARRAYS_TEST: DO;
+  DECLARE ARR(5) BYTE;
+  DECLARE I BYTE;
+  DO I = 0 TO 4;
+    ARR(I) = I * 10;
+  END;
+END ARRAYS_TEST;
+EOF
+
+# Test: hex constants must start with a digit (0FFH not FFH)
+cat > "$TMP/hex_const.plm" <<'EOF'
+HEX_TEST: DO;
+  DECLARE H BYTE;
+  H = 0FFH;
+END HEX_TEST;
+EOF
+
+# Test: multiply and divide yield ADDRESS
+cat > "$TMP/mult_div.plm" <<'EOF'
+MULT_DIV_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE B BYTE;
+  DECLARE Q ADDRESS;
+  DECLARE R ADDRESS;
+  A = 10;
+  B = 3;
+  Q = A * B;
+  R = A / B;
+END MULT_DIV_TEST;
+EOF
+
+# Test: XOR operator
+cat > "$TMP/xor.plm" <<'EOF'
+XOR_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE B BYTE;
+  DECLARE R BYTE;
+  A = 0FFH;
+  B = 0F0H;
+  R = A XOR B;
+END XOR_TEST;
+EOF
+
+# Test: AND operator
+cat > "$TMP/and.plm" <<'EOF'
+AND_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE B BYTE;
+  DECLARE R BYTE;
+  A = 0FFH;
+  B = 0F0H;
+  R = A AND B;
+END AND_TEST;
+EOF
+
+# Test: OR operator
+cat > "$TMP/or.plm" <<'EOF'
+OR_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE B BYTE;
+  DECLARE R BYTE;
+  A = 00H;
+  B = 0F0H;
+  R = A OR B;
+END OR_TEST;
+EOF
+
+# Test: NOT operator
+cat > "$TMP/not.plm" <<'EOF'
+NOT_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE R BYTE;
+  A = 00H;
+  R = NOT A;
+END NOT_TEST;
+EOF
+
+# Test: DO WHILE loop
+cat > "$TMP/dowhile.plm" <<'EOF'
+DOWHILE_TEST: DO;
+  DECLARE I BYTE;
+  DECLARE S BYTE;
+  I = 0;
+  S = 0;
+  DO WHILE I < 10;
+    S = S + I;
+    I = I + 1;
+  END;
+END DOWHILE_TEST;
+EOF
+
+# Test: IF-THEN-ELSE
+cat > "$TMP/ifthenelse.plm" <<'EOF'
+IFELSE_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE B BYTE;
+  A = 5;
+  B = 10;
+  IF A < B THEN B = A;
+END IFELSE_TEST;
+EOF
+
+# Test: embedded assignment in expression
+cat > "$TMP/emb_assign.plm" <<'EOF'
+EMB_ASSIGN_TEST: DO;
+  DECLARE A BYTE;
+  DECLARE B BYTE;
+  DECLARE C BYTE;
+  A = 10;
+  B = 20;
+  C = (A := A + B) + A;
+END EMB_ASSIGN_TEST;
+EOF
+
+# Test: LOW and HIGH built-in procedures
+cat > "$TMP/low_high.plm" <<'EOF'
+LOW_HIGH_TEST: DO;
+  DECLARE ADDR_VAL ADDRESS;
+  DECLARE LO BYTE;
+  DECLARE HI BYTE;
+  ADDR_VAL = 0ABCDH;
+  LO = LOW(ADDR_VAL);
+  HI = HIGH(ADDR_VAL);
+END LOW_HIGH_TEST;
+EOF
+
+# Test: DOUBLE built-in procedure
+cat > "$TMP/double.plm" <<'EOF'
+DOUBLE_TEST: DO;
+  DECLARE B BYTE;
+  DECLARE A ADDRESS;
+  B = 100;
+  A = DOUBLE(B);
+END DOUBLE_TEST;
+EOF
+
+# Test: DECLARE with INITIAL
+cat > "$TMP/initial.plm" <<'EOF'
+INITIAL_TEST: DO;
+  DECLARE N(3) BYTE INITIAL(10, 20, 30);
+  DECLARE S ADDRESS INITIAL(1234);
+END INITIAL_TEST;
+EOF
+
+# Test: DECLARE with DATA
+cat > "$TMP/data.plm" <<'EOF'
+DATA_TEST: DO;
+  DECLARE MSG BYTE DATA('Hello');
+END DATA_TEST;
+EOF
+
 # $INCLUDE variants (a '$' control must start in column 1)
 mkdir -p "$TMP/inc/sub"
 cat > "$TMP/inc/inc1.plm" <<'EOF'
@@ -321,6 +496,38 @@ while [ $i -lt 50 ]; do
     i=$((i + 1))
 done
 check "50 consecutive compiles succeed" test "$i" -eq 50
+
+echo "== plm80 language feature tests"
+run="$TMP/lang"
+mkdir -p "$run"
+
+echo "== types and declarations"
+for testfile in semicolon types arrays hex_const mult_div; do
+    cp "$TMP/$testfile.plm" "$run/"
+    ( cd "$run" && "$PLM" "$testfile.plm" ) >/dev/null 2>&1
+    check "accept $testfile.plm" test -f "$run/$testfile.asm"
+done
+
+echo "== bitwise operators"
+for testfile in xor and or not low_high double; do
+    cp "$TMP/$testfile.plm" "$run/"
+    ( cd "$run" && "$PLM" "$testfile.plm" ) >/dev/null 2>&1
+    check "accept $testfile.plm" test -f "$run/$testfile.asm"
+done
+
+echo "== control structures"
+for testfile in dowhile ifthenelse emb_assign; do
+    cp "$TMP/$testfile.plm" "$run/"
+    ( cd "$run" && "$PLM" "$testfile.plm" ) >/dev/null 2>&1
+    check "accept $testfile.plm" test -f "$run/$testfile.asm"
+done
+
+echo "== INITIAL and DATA declarations"
+for testfile in initial data; do
+    cp "$TMP/$testfile.plm" "$run/"
+    ( cd "$run" && "$PLM" "$testfile.plm" ) >/dev/null 2>&1
+    check "accept $testfile.plm" test -f "$run/$testfile.asm"
+done
 
 echo
 echo "passed: $pass  failed: $fail"
