@@ -34,38 +34,38 @@ void GetTx1Item()
     while (1) {
         RdTx1Item();
         if (tx1Item.type == L_TOKENERROR) {
-            if ((curSymbolP = tx1Item.dataw[1]) != 0) {         // check we have symbol info
-                if (High(SymbolP(curSymbolP)->infoP) == 0xff)   // is it a keyword?
-                    SymbolP(curSymbolP)->infoP = 0;             // reset info link
+            if ((curSymbolP = tx1Item.dataw[1]) != 0) {         /* check we have symbol info*/
+                if (High(SymbolP(curSymbolP)->infoP) == 0xff)   /* is it a keyword?*/
+                    SymbolP(curSymbolP)->infoP = 0;             /* reset info link*/
                 if ((curInfoP = SymbolP(curSymbolP)->infoP) == 0)
-                    CreateInfo(0, UNK_T);                       // allocate an UNK_T info block
-                tx1Item.dataw[1] = curInfoP - botInfo;          // replace sym ref with info offset
+                    CreateInfo(0, UNK_T);                       /* allocate an UNK_T info block*/
+                tx1Item.dataw[1] = curInfoP - botInfo;          /* replace sym ref with info offset*/
             }
             MapLToT2();
         } else if ((tx1Item.type == L_XREFUSE && XREF)
               || (tx1Item.type == L_XREFDEF && (IXREF || XREF || SYMBOLS))) {
             tx1Item.dataw[1] = curStmtNum;
-            Fwrite(&xrfFile, (pointer)&tx1Item, 5);             // write the L_XREFUSE/L_XREFDEF infoP and stmtNum to xrfFile
+            Fwrite(&xrfFile, (pointer)&tx1Item, 5);             /* write the L_XREFUSE/L_XREFDEF infoP and stmtNum to xrfFile*/
         } else if (tx1Item.type == L_LINEINFO) {
-            if (tx2LinfoPending)                                // write any pending lInfo
+            if (tx2LinfoPending)                                /* write any pending lInfo*/
                 WrTx2File((pointer)&linfo, 7);
-            memcpy(&linfo, &tx1Item, 7);                        // copy new info
-            linfo.type = T2_LINEINFO;                           // update T2 code
-            tx2LinfoPending = true;                             // flag as pending
-        } else if ((tx1Aux2 & 0x20) != 0)                       // pass through
+            memcpy(&linfo, &tx1Item, 7);                        /* copy new info*/
+            linfo.type = T2_LINEINFO;                           /* update T2 code*/
+            tx2LinfoPending = true;                             /* flag as pending*/
+        } else if ((tx1Aux2 & 0x20) != 0)                       /* pass through*/
             MapLToT2();
-        else if (tx1Item.type == L_STMTCNT && tx1Item.dataw[0] == 0)    // pass through null stmt cnts
+        else if (tx1Item.type == L_STMTCNT && tx1Item.dataw[0] == 0)    /* pass through null stmt cnts*/
             MapLToT2();
-        else if (tx1Item.type != L_XREFDEF && tx1Item.type != L_XREFUSE)    // break if not handled (or ignored)
+        else if (tx1Item.type != L_XREFDEF && tx1Item.type != L_XREFUSE)    /* break if not handled (or ignored)*/
             break;
     }
-    if (tx1Item.type == L_IDENTIFIER)                   // set symbolP up
+    if (tx1Item.type == L_IDENTIFIER)                   /* set symbolP up*/
         curSymbolP = tx1Item.dataw[0];
-    if ((tx1Aux2 & 0x10) != 0)                          // procedure, at, data, initial or external - adjust  offset
+    if ((tx1Aux2 & 0x10) != 0)                          /* procedure, at, data, initial or external - adjust  offset*/
         tx1Item.dataw[0] += botInfo;
 }
 
-bool MatchTx1Item(byte arg1b)       // check for requested Lex item. If present return true else return false and don't consume item
+bool MatchTx1Item(byte arg1b)       /* check for requested Lex item. If present return true else return false and don't consume item*/
 {
     GetTx1Item();
     if (tx1Item.type == arg1b)
@@ -76,7 +76,7 @@ bool MatchTx1Item(byte arg1b)       // check for requested Lex item. If present 
     }
 }
 
-bool NotMatchTx1Item(byte arg1b)    /// check for requested Lex item. If present consume item and return false else return true and don't consume item
+bool NotMatchTx1Item(byte arg1b)    /*/ check for requested Lex item. If present consume item and return false else return true and don't consume item*/
 {
     return ! MatchTx1Item(arg1b);
 }
@@ -108,7 +108,7 @@ void RecoverRPOrEndExpr()
 void ResyncRParen()
 {
     RecoverRPOrEndExpr();
-    if (MatchTx1Item(L_RPAREN))     // consume the RP if seen
+    if (MatchTx1Item(L_RPAREN))     /* consume the RP if seen*/
         ;
 }
 
@@ -123,14 +123,14 @@ void ExpectRParen(byte arg1b)
 void ChkIdentifier()
 {
     FindInfo();
-    if (curInfoP == 0 || GetType() == LIT_T)        // doesn't exist or appeared in recursive LIT!!
-        CreateInfo(0x100, BYTE_T);                  // assume a var was declared
+    if (curInfoP == 0 || GetType() == LIT_T)        /* doesn't exist or appeared in recursive LIT!!*/
+        CreateInfo(0x100, BYTE_T);                  /* assume a var was declared*/
     OptWrXrf();
-    if (GetType() != BUILTIN_T)                     // check if declaraed
-        if (! TestInfoFlag(F_LABEL))                // labels ok as they may be forward ref
+    if (GetType() != BUILTIN_T)                     /* check if declaraed*/
+        if (! TestInfoFlag(F_LABEL))                /* labels ok as they may be forward ref*/
             if (! TestInfoFlag(F_DECLARED)) {
                 WrTx2ExtError(105); /* UNDECLARED IDENTIFIER */
-                SetInfoFlag(F_DECLARED);            // flag as now declared
+                SetInfoFlag(F_DECLARED);            /* flag as now declared*/
             }
 }
 
@@ -138,15 +138,15 @@ void ChkStructureMember()
 {
     word tmp;
 
-    tmp = curInfoP;     // save parent info
-    FindMemberInfo();   // get the member info
-    if (curInfoP == 0) {    // oops not there
-        CreateInfo(0, BYTE_T);  // create a member to allow compiler to continue
+    tmp = curInfoP;     /* save parent info*/
+    FindMemberInfo();   /* get the member info*/
+    if (curInfoP == 0) {    /* oops not there*/
+        CreateInfo(0, BYTE_T);  /* create a member to allow compiler to continue*/
         SetParentOffset(tmp);
         SetInfoFlag(F_MEMBER);
     }
-    if (! TestInfoFlag(F_LABEL))    // not a genuine member
-        if (! TestInfoFlag(F_DECLARED)) {   // warn once if not declared
+    if (! TestInfoFlag(F_LABEL))    /* not a genuine member*/
+        if (! TestInfoFlag(F_DECLARED)) {   /* warn once if not declared*/
             WrTx2ExtError(112); /* UNDECLARED STRUCTURE MEMBER */
             SetInfoFlag(F_DECLARED);
         }
