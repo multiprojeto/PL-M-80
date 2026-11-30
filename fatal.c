@@ -30,8 +30,8 @@ void Fatal(pointer str, byte len)
     PrintStr((pointer)"\r\n\nPL/M-80 FATAL ERROR --\r\n\n", 28);
     PrintStr(str, len);
     PrintStr((pointer)"\r\n\nCOMPILATION TERMINATED\r\n\n", 28);
-    //if (debugFlag)
-    //  REBOOTVECTOR();
-    //else
+    /*if (debugFlag)*/
+    /*  REBOOTVECTOR();*/
+    /*else*/
         Exit();
 } /* Fatal() */
