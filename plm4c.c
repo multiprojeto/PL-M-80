@@ -29,7 +29,7 @@
 static byte ccBits[] = {0x10, 0x18, 8, 0, 0x18, 0x10};
 static byte ccCodes[] =  "\x2" "NC" "\x1" "C " "\x1" "Z " "\x2" "NZ" "\x1" "C " "\x2" "NC";
 
-// lifted to file scope for nested procedures
+/* lifted to file scope for nested procedures*/
 static word l_arg1w;
 static word wA18D;
 static byte bA18F, bA190;
@@ -294,7 +294,7 @@ void Sub_5FE7(word arg1w, byte arg2b)
 {
     word p;
 
-    l_arg1w = arg1w;    // local copy to support nested proceedures
+    l_arg1w = arg1w;    /* local copy to support nested proceedures*/
 
     while (arg2b > 0) {
         Sub_603C();
@@ -458,8 +458,8 @@ static void Sub_6B9B()
 
 static void Sub_67AD(byte arg1b, byte arg2b)
 {
-    // copy for nested procedures
-    // below we can use arg1b, arg2b directly as they are not modified
+    /* copy for nested procedures*/
+    /* below we can use arg1b, arg2b directly as they are not modified*/
     arg1b_67AD = arg1b;
     arg2b_67AD = arg2b;
 
