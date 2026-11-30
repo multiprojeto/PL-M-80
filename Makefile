@@ -5,7 +5,7 @@ CC := gcc
 OPT := -O2
 PREFIX ?= /usr/local
 
-CFLAGS := -Wall
+CFLAGS := -Wall -ansi -pedantic
 
 SRC := accessor.c \
        adninf.c \
@@ -73,7 +73,9 @@ SRC := accessor.c \
        util.c \
        version.c \
        wrclst.c \
-       asmdef.c
+       asmdef.c \
+       z80asm.c \
+       avrasm.c
 OBJ := $(SRC:.c=.o)
 
 all: $(OBJ)
