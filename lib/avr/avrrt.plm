@@ -1,9 +1,9 @@
 AVRRT: DO;
 
-/* P0101: test if 16-bit value <> 0, returns 0FFH/00H in Y.
-   Uses BYTE-level checks to avoid recursive CALL P0101 (ADDRESS <> 0
-   would compile to a call to P0101 itself). */
-P0101: PROCEDURE(VAL) ADDRESS PUBLIC;
+/* NZ16: test if 16-bit value <> 0, returns 0FFH/00H in Y.
+   Uses BYTE-level checks to avoid recursive CALL NZ16 (ADDRESS <> 0
+   would compile to a call to NZ16 itself). */
+NZ16: PROCEDURE(VAL) ADDRESS PUBLIC;
     DECLARE VAL ADDRESS;
     DECLARE R ADDRESS;
     DECLARE VAL_LO BYTE;
@@ -15,13 +15,13 @@ P0101: PROCEDURE(VAL) ADDRESS PUBLIC;
     ELSE IF VAL_HI <> 0 THEN R = 255;
     ELSE R = 0;
     RETURN R;
-END P0101;
+END NZ16;
 
-/* P0098: 16-bit compare/subtract, X=op1 Y=op2, result in Y.
+/* CMP16: 16-bit compare/subtract, X=op1 Y=op2, result in Y.
    Implements OP1 - OP2 using BYTE-level ops (LOW/HIGH/BYTE SUB are inline,
-   avoiding the recursive CALL P0098 that ADDRESS subtraction would cause).
+   avoiding the recursive CALL CMP16 that ADDRESS subtraction would cause).
    Sets CARRY: 0 if OP1 >= OP2, 1 if OP1 < OP2. Callers use BRCC/BRCS. */
-P0098: PROCEDURE(OP1, OP2) ADDRESS PUBLIC;
+CMP16: PROCEDURE(OP1, OP2) ADDRESS PUBLIC;
     DECLARE OP1 ADDRESS;
     DECLARE OP2 ADDRESS;
     DECLARE OP1_LO BYTE;
@@ -55,11 +55,11 @@ P0098: PROCEDURE(OP1, OP2) ADDRESS PUBLIC;
     ELSE T = 1 - 0;
 
     RETURN RESULT;
-END P0098;
+END CMP16;
 
-/* P0029: 16-bit divide, X=dividend Y=divisor, quotient returned in Y.
+/* DIV16: 16-bit divide, X=dividend Y=divisor, quotient returned in Y.
    Repeated subtraction: quotient = floor(dividend / divisor). */
-P0029: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS PUBLIC;
+DIV16: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS PUBLIC;
     DECLARE DIVIDEND ADDRESS;
     DECLARE DIVISOR ADDRESS;
     DECLARE QUOTIENT ADDRESS;
@@ -74,10 +74,10 @@ P0029: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS PUBLIC;
     END;
 
     RETURN QUOTIENT;
-END P0029;
+END DIV16;
 
-/* P0030: 16-bit modulo, X=dividend Y=divisor, remainder returned in Y. */
-P0030: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS PUBLIC;
+/* MOD16: 16-bit modulo, X=dividend Y=divisor, remainder returned in Y. */
+MOD16: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS PUBLIC;
     DECLARE DIVIDEND ADDRESS;
     DECLARE DIVISOR ADDRESS;
     DECLARE REMAINDER ADDRESS;
@@ -89,12 +89,12 @@ P0030: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS PUBLIC;
     END;
 
     RETURN REMAINDER;
-END P0030;
+END MOD16;
 
-/* P0034: 16-bit multiply, X=multiplicand Y=multiplier, product in Y.
+/* MUL16: 16-bit multiply, X=multiplicand Y=multiplier, product in Y.
    Repeated addition: product = multiplicand * multiplier.
    Uses M2 + 65535 instead of M2 - 1 to avoid ADDRESS subtraction. */
-P0034: PROCEDURE(M1, M2) ADDRESS PUBLIC;
+MUL16: PROCEDURE(M1, M2) ADDRESS PUBLIC;
     DECLARE M1 ADDRESS;
     DECLARE M2 ADDRESS;
     DECLARE R ADDRESS;
@@ -106,20 +106,20 @@ P0034: PROCEDURE(M1, M2) ADDRESS PUBLIC;
     END;
 
     RETURN R;
-END P0034;
+END MUL16;
 
 /* ============================================================
  * AVR Standard Library for Arduino-like applications
  * Provides utility functions for AVR microcontrollers
  * ============================================================ */
 
-/* P0095: 16-bit subtraction, X - Y -> result in Y.
+/* SUB16: 16-bit subtraction, X - Y -> result in Y.
    Used for ADDRESS subtraction to avoid recursive CALL. */
-P0095: PROCEDURE(X, Y) ADDRESS PUBLIC;
+SUB16: PROCEDURE(X, Y) ADDRESS PUBLIC;
     DECLARE X ADDRESS;
     DECLARE Y ADDRESS;
     RETURN X - Y;
-END P0095;
+END SUB16;
 
 /* MIN: Return minimum of two 16-bit values
    X = first operand, Y = second operand
