@@ -76,7 +76,7 @@ void Sub_9BB0()
 
 
 /*
-  ��ࠡ��뢠�� T2_CALL
+  ®¡à ¡ âë¢ ¥¬ T2_CALL
 */
 void m2p3_doCALL()
 {
