@@ -6,8 +6,8 @@
  * No PUBLIC qualifier needed — all in one compilation unit.
  */
 
-/* P0101: test if 16-bit value <> 0, returns 0FFH/00H in Y. */
-P0101: PROCEDURE(VAL) ADDRESS;
+/* NZ16: test if 16-bit value <> 0, returns 0FFH/00H in Y. */
+NZ16: PROCEDURE(VAL) ADDRESS;
     DECLARE VAL ADDRESS;
     DECLARE R ADDRESS;
     DECLARE VAL_LO BYTE;
@@ -19,11 +19,11 @@ P0101: PROCEDURE(VAL) ADDRESS;
     ELSE IF VAL_HI <> 0 THEN R = 255;
     ELSE R = 0;
     RETURN R;
-END P0101;
+END NZ16;
 
-/* P0098: 16-bit compare/subtract, X=op1 Y=op2, result in Y.
+/* CMP16: 16-bit compare/subtract, X=op1 Y=op2, result in Y.
    Implements OP1 - OP2 using BYTE-level ops. */
-P0098: PROCEDURE(OP1, OP2) ADDRESS;
+CMP16: PROCEDURE(OP1, OP2) ADDRESS;
     DECLARE OP1 ADDRESS;
     DECLARE OP2 ADDRESS;
     DECLARE OP1_LO BYTE;
@@ -57,10 +57,10 @@ P0098: PROCEDURE(OP1, OP2) ADDRESS;
     ELSE T = 1 - 0;
 
     RETURN RESULT;
-END P0098;
+END CMP16;
 
-/* P0029: 16-bit divide, X=dividend Y=divisor, quotient returned in Y. */
-P0029: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS;
+/* DIV16: 16-bit divide, X=dividend Y=divisor, quotient returned in Y. */
+DIV16: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS;
     DECLARE DIVIDEND ADDRESS;
     DECLARE DIVISOR ADDRESS;
     DECLARE QUOTIENT ADDRESS;
@@ -75,10 +75,10 @@ P0029: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS;
     END;
 
     RETURN QUOTIENT;
-END P0029;
+END DIV16;
 
-/* P0030: 16-bit modulo, X=dividend Y=divisor, remainder returned in Y. */
-P0030: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS;
+/* MOD16: 16-bit modulo, X=dividend Y=divisor, remainder returned in Y. */
+MOD16: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS;
     DECLARE DIVIDEND ADDRESS;
     DECLARE DIVISOR ADDRESS;
     DECLARE REMAINDER ADDRESS;
@@ -90,10 +90,10 @@ P0030: PROCEDURE(DIVIDEND, DIVISOR) ADDRESS;
     END;
 
     RETURN REMAINDER;
-END P0030;
+END MOD16;
 
-/* P0034: 16-bit multiply, X=multiplicand Y=multiplier, product in Y. */
-P0034: PROCEDURE(M1, M2) ADDRESS;
+/* MUL16: 16-bit multiply, X=multiplicand Y=multiplier, product in Y. */
+MUL16: PROCEDURE(M1, M2) ADDRESS;
     DECLARE M1 ADDRESS;
     DECLARE M2 ADDRESS;
     DECLARE R ADDRESS;
@@ -105,14 +105,14 @@ P0034: PROCEDURE(M1, M2) ADDRESS;
     END;
 
     RETURN R;
-END P0034;
+END MUL16;
 
-/* P0095: 16-bit subtraction, X - Y -> result in Y. */
-P0095: PROCEDURE(X, Y) ADDRESS;
+/* SUB16: 16-bit subtraction, X - Y -> result in Y. */
+SUB16: PROCEDURE(X, Y) ADDRESS;
     DECLARE X ADDRESS;
     DECLARE Y ADDRESS;
     RETURN X - Y;
-END P0095;
+END SUB16;
 
 /* MIN: Return minimum of two 16-bit values. */
 MIN: PROCEDURE(X, Y) ADDRESS;
