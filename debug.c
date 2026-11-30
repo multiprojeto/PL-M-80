@@ -161,7 +161,7 @@ void dumpBuf(file_t *fp)
     putchar('\n');
 }
 
-void copyFile(pointer src, pointer dst) // handles isis src file name
+void copyFile(pointer src, pointer dst) /* handles isis src file name*/
 {
     byte buffer[2048];
     word actual, status;
@@ -269,7 +269,7 @@ static int getWord(FILE *fp)
     return ch * 256 + cl;
 }
 
-void DumpLexStream() // to be used after Start1
+void DumpLexStream() /* to be used after Start1*/
 {
     FILE *fp;
     FILE *fpout;
@@ -333,9 +333,9 @@ void DumpLexStream() // to be used after Start1
                     fprintf(fpout, " %.*s", sym->name[0], &sym->name[1]);
                 break;
             case L_AT: case L_INITIAL: case L_DATA:
-                //w1 = getWord(fp);
-                //fprintf(fpout, " info [%04X]", w1);
-                //break;
+                /*w1 = getWord(fp);*/
+                /*fprintf(fpout, " info [%04X]", w1);*/
+                /*break;*/
             case L_PROCEDURE:
             case L_XREFUSE: case L_XREFDEF: case L_EXTERNAL:
                 w1 = getWord(fp);
