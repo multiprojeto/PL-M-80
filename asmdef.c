@@ -16,11 +16,6 @@
 
 byte asmBuf[1280];
 
-/* zvisited / zvisitedN / zvisitedC are defined below but used by
-   z80_mark_visited / z80_is_visited earlier in this file. */
-extern word *zvisited;
-extern size_t zvisitedN, zvisitedC;
-
 /* ---- shared module name ---- */
 char z80mod[40];           /* sanitized module name for private labels */
 char z80modRaw[36];        /* module name as written, for the header */
@@ -87,7 +82,7 @@ void z80_sanname(const char *src, char *dst, size_t dstsz)
 {
     if (src[0] == '@') {
         if (strncmp(src, "@STACK$ORIGIN", 13) == 0) {
-            snprintf(dst, dstsz, "%s_STACK_ORIGIN", z80mod[0] ? z80mod : "STACK");
+            sprintf(dst, "%s_STACK_ORIGIN", z80mod[0] ? z80mod : "STACK");
             return;
         }
         if (src[1] == 'P') {
@@ -136,7 +131,7 @@ void z80_sanname(const char *src, char *dst, size_t dstsz)
                     tmp[o++] = '_';
             }
             tmp[o] = 0;
-            snprintf(dst, dstsz, "%s", tmp);
+            sprintf(dst, "%s", tmp);
             return;
         }
     }
@@ -195,7 +190,7 @@ zent_t *z80_ent_new(const char *raw)
     e = &zents[zentsN++];
     memset(e, 0, sizeof *e);
     e->raw = z80_strdup(raw ? raw : "");
-    snprintf(tmp, sizeof tmp, "%s", raw ? raw : "");
+    sprintf(tmp, "%s", raw ? raw : "");
     z80_trim_name(tmp);
     z80_sanname(tmp, san, sizeof san);
     e->san = z80_strdup(san);
@@ -214,17 +209,17 @@ void z80_assign(zent_t *e)
     if (e->label || !e->san)
         return;
     if (e->pub || e->ext)
-        snprintf(base, sizeof base, "%s", e->san);
+        sprintf(base, "%s", e->san);
     else
-        snprintf(base, sizeof base, "%s_%s", z80mod[0] ? z80mod : "M", e->san);
+        sprintf(base, "%s_%s", z80mod[0] ? z80mod : "M", e->san);
     for (;;) {
         char cand[160];
         bool taken = false;
         size_t k;
         if (suffix == 1)
-            snprintf(cand, sizeof cand, "%s", base);
+            sprintf(cand, "%s", base);
         else
-            snprintf(cand, sizeof cand, "%s_%d", base, suffix);
+            sprintf(cand, "%s_%d", base, suffix);
         for (k = 0; k < zentsN; k++) {
             if (&zents[k] != e && zents[k].label &&
                 strcmp(zents[k].label, cand) == 0) {
@@ -313,7 +308,6 @@ size_t zmarksN = 0, zmarksC = 0;
 
 void z80_mark_add(word caddr, size_t pos)
 {
-    zmark_t *p;
     if (zmarksN >= zmarksC) {
         size_t nc = zmarksC ? zmarksC * 2 : 16;
         zmark_t *p2 = realloc(zmarks, nc * sizeof *p2);
@@ -348,15 +342,15 @@ void z80_abs_text(word caddr, char *out, size_t outsz, bool *mark)
     char h[16];
     *mark = false;
     if (lab) {
-        snprintf(out, outsz, "%s", lab);
+        sprintf(out, "%s", lab);
         return;
     }
     if (na >= 0) {
         z80_hex(h, (word)na);
-        snprintf(out, outsz, "%s", h);
+        sprintf(out, "%s", h);
         return;
     }
-    snprintf(out, outsz, "@@@%04X@@@", (unsigned)caddr);
+    sprintf(out, "@@@%04X@@@", (unsigned)caddr);
     *mark = true;
 }
 
@@ -427,24 +421,9 @@ word z80_var_size(void)
     return s;
 }
 
-static void z80_mark_visited(word info)
-{
-    word *p;
-    size_t i;
-    for (i = 0; i < zvisitedN; i++) {
-        if (zvisited[i] == info)
-            return;
-    }
-    if (zvisitedN >= zvisitedC) {
-        size_t nc = zvisitedC ? zvisitedC * 2 : 64;
-        word *p2 = realloc(zvisited, nc * sizeof *p2);
-        if (!p2)
-            return;
-        zvisited = p2;
-        zvisitedC = nc;
-    }
-    zvisited[zvisitedN++] = info;
-}
+/* visited-info tracking (used by z80_is_visited and AVR_DataWalk) */
+word *zvisited = NULL;
+size_t zvisitedN = 0, zvisitedC = 0;
 
 bool z80_is_visited(word info)
 {
@@ -465,10 +444,6 @@ word zsymNum = 0;
 bool zsymExt = false;
 byte zsymSpace = 2;
 
-/* visited-info tracking (used by both Z80_DataWalk and AVR_DataWalk) */
-word *zvisited = NULL;
-size_t zvisitedN = 0, zvisitedC = 0;
-
 /* ---------------- operand resolution (shared) ---------------- */
 /* Resolve a 16-bit symbolic operand to its asm label.
  * target = compiler address from opBytes (for shadowed names),
@@ -478,15 +453,15 @@ void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t outsz)
     char tmp[96], san[96];
     zent_t *found[16];
     size_t i, nf;
-    snprintf(tmp, sizeof tmp, "%s", raw);
+    sprintf(tmp, "%s", raw);
     z80_trim(tmp);
     if (tmp[0] == 0) {
-        snprintf(out, outsz, "0");
+        sprintf(out, "0");
         return;
     }
     if (tmp[0] >= '0' && tmp[0] <= '9') {
         /* numeric literal (Intel hex like 0FFH, decimal): as-is */
-        snprintf(out, outsz, "%s", tmp);
+        sprintf(out, "%s", tmp);
         return;
     }
     if (tmp[0] == '@') {
@@ -508,22 +483,22 @@ void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t outsz)
                (which AVR's label-definition handler emits as P%s via
                z80_sanname). Z80 keeps its existing module-scoped behavior. */
             if (machineTarget == MACHINE_AVR || dstRec == 5) {
-                snprintf(out, outsz, "P%s", num);
+                sprintf(out, "P%s", num);
                 return;
             } else {
                 /* table first (collision-safe), else construct */
                 char psan[32];
                 zent_t *found[8];
                 size_t nf, i;
-                snprintf(psan, sizeof psan, "P%s", num);
+                sprintf(psan, "P%s", num);
                 nf = z80_find(psan, found, 8);
                 for (i = 0; i < nf; i++) {
                     if (found[i]->isCode && found[i]->label) {
-                        snprintf(out, outsz, "%s", found[i]->label);
+                        sprintf(out, "%s", found[i]->label);
                         return;
                     }
                 }
-                snprintf(out, outsz, "%s_P%s", z80mod[0] ? z80mod : "M", num);
+                sprintf(out, "%s_P%s", z80mod[0] ? z80mod : "M", num);
                 return;
             }
         }
@@ -544,7 +519,7 @@ void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t outsz)
         }
         if (split > 0) {
             char disp[32];
-            snprintf(disp, sizeof disp, "%s", tmp + split);
+            sprintf(disp, "%s", tmp + split);
             /* avr-gas labels cannot contain '+' or '-': sanitize displacement
                (e.g. "$+5H" -> "_5H", "$-14H" -> "_14H") so the resulting
                label reference is a valid assembler identifier. */
@@ -560,14 +535,14 @@ void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t outsz)
             z80_sanname(tmp, san, sizeof san);
             nf = z80_find(san, found, 16);
             if (nf == 1 && found[0]->label) {
-                snprintf(out, outsz, "%s%s", found[0]->label, disp);
+                sprintf(out, "%s%s", found[0]->label, disp);
                 return;
             }
             if (nf > 1) {
                 for (i = 0; i < nf; i++) {
                     if (found[i]->addrKnown && found[i]->addr == target &&
                         found[i]->label && dstRec != 5) {
-                        snprintf(out, outsz, "%s%s", found[i]->label, disp);
+                        sprintf(out, "%s%s", found[i]->label, disp);
                         return;
                     }
                 }
@@ -576,35 +551,35 @@ void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t outsz)
                 /* "$+5H" resolves san="_" and disp="_5H"; avoid "__5H" by
                    using disp directly when san is just the "$" placeholder. */
                 if (san[0] == '_' && san[1] == 0)
-                    snprintf(out, outsz, "%s", disp);
+                    sprintf(out, "%s", disp);
                 else
-                    snprintf(out, outsz, "%s%s", san, disp);
+                    sprintf(out, "%s%s", san, disp);
                 return;
             }
             for (i = 0; i < nf; i++) {
                 if (!found[i]->isCode && found[i]->label) {
-                    snprintf(out, outsz, "%s%s", found[i]->label, disp);
+                    sprintf(out, "%s%s", found[i]->label, disp);
                     return;
                 }
             }
             if (found[0]->label)
-                snprintf(out, outsz, "%s%s", found[0]->label, disp);
+                sprintf(out, "%s%s", found[0]->label, disp);
             else
-                snprintf(out, outsz, "%s%s", san, disp);
+                sprintf(out, "%s%s", san, disp);
             return;
         }
     }
     z80_sanname(tmp, san, sizeof san);
     nf = z80_find(san, found, 16);
     if (nf == 0 || dstRec == 5) {
-        snprintf(out, outsz, "%s", san);
+        sprintf(out, "%s", san);
         return;
     }
     if (nf == 1) {
         if (found[0]->label)
-            snprintf(out, outsz, "%s", found[0]->label);
+            sprintf(out, "%s", found[0]->label);
         else
-            snprintf(out, outsz, "%s", san);
+            sprintf(out, "%s", san);
         return;
     }
     /* shadowed name: match by address, preferring the matching space */
@@ -612,24 +587,24 @@ void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t outsz)
         if (found[i]->addrKnown && found[i]->addr == target &&
             found[i]->label && dstRec != 5) {
             if ((dstRec == 1) == (found[i]->isCode ? true : false)) {
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
                 return;
             }
         }
     }
     for (i = 0; i < nf; i++) {
         if (found[i]->addrKnown && found[i]->addr == target && found[i]->label) {
-            snprintf(out, outsz, "%s", found[i]->label);
+            sprintf(out, "%s", found[i]->label);
             return;
         }
     }
     for (i = 0; i < nf; i++) {
         if (found[i]->label) {
-            snprintf(out, outsz, "%s", found[i]->label);
+            sprintf(out, "%s", found[i]->label);
             return;
         }
     }
-    snprintf(out, outsz, "%s", san);
+    sprintf(out, "%s", san);
 }
 
 /* ---------------- symbolic data text (shared by both backends' DataFlush) ---------------- */
@@ -640,16 +615,16 @@ void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
     size_t nf, i;
     if ((it->sym == NULL || it->sym[0] == 0) && !it->ext) {
         z80_hex(h, (word)(it->num & 0xffff));
-        snprintf(out, outsz, "%s", h);
+        sprintf(out, "%s", h);
         return;
     }
     z80_sanname(it->sym ? it->sym : "", san, sizeof san);
     if (it->ext) {
         if (it->disp != 0) {
             z80_hex(h, it->disp);
-            snprintf(out, outsz, "%s+%s", san, h);
+            sprintf(out, "%s+%s", san, h);
         } else
-            snprintf(out, outsz, "%s", san);
+            sprintf(out, "%s", san);
         return;
     }
     nf = z80_find(san, found, 16);
@@ -658,9 +633,9 @@ void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
             found[i]->space == it->tspace && found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
@@ -669,9 +644,9 @@ void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
             found[i]->addr == it->taddr && found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
@@ -679,33 +654,33 @@ void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
         if (found[i]->addrKnown && found[i]->addr == it->taddr && found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
     if (nf == 1 && found[0]->label) {
         if (it->disp != 0) {
             z80_hex(h, it->disp);
-            snprintf(out, outsz, "%s+%s", found[0]->label, h);
+            sprintf(out, "%s+%s", found[0]->label, h);
         } else
-            snprintf(out, outsz, "%s", found[0]->label);
+            sprintf(out, "%s", found[0]->label);
         return;
     }
     for (i = 0; i < nf; i++) {
         if (found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
     if (it->disp != 0) {
         z80_hex(h, it->disp);
-        snprintf(out, outsz, "%s+%s", san, h);
+        sprintf(out, "%s+%s", san, h);
     } else
-        snprintf(out, outsz, "%s", san);
+        sprintf(out, "%s", san);
 }
