@@ -55,7 +55,7 @@ static byte Toupper(byte c)
 
 
 
-// lifted to file scope because of nested procedure
+/* lifted to file scope because of nested procedure*/
 byte tokenLen, ch;
 
 static void Str2num(byte radix, pointer validateP)
@@ -125,12 +125,12 @@ static void NestMacro()
     if (macroDepth == 10)
         TokenErrorAt(ERR7); /* LIMIT EXCEEDED: MACROS NESTED TOO DEEPLY */
     else {
-        SetType(MACRO_T);   // mark the type as  MACRO_T to spot recursive expansion
-        macroPtrs[macroDepth = macroDepth + 2] = inChrP;    // push the current location
-        macroPtrs[macroDepth + 1] = off2Ptr(curMacroInfoP); // and infoP
+        SetType(MACRO_T);   /* mark the type as  MACRO_T to spot recursive expansion*/
+        macroPtrs[macroDepth = macroDepth + 2] = inChrP;    /* push the current location*/
+        macroPtrs[macroDepth + 1] = off2Ptr(curMacroInfoP); /* and infoP*/
         inChrP = (pointer)lit->str;
         inChrP += 1;
-        curMacroInfoP = curInfoP;       // set up the new infoP
+        curMacroInfoP = curInfoP;       /* set up the new infoP*/
     }
 } /* NestMacro() */
 
@@ -167,19 +167,19 @@ static void GetName(word maxlen)
             GNxtCh();
         else if (curOff > maxlen) {
             TokenErrorAt(ERR3); /* IDENTIFIER, STRING, or NUMBER TOO LONG, TRUNCATED */
-            while (ct <= CC_ALPHA || nextCh == '$') {   // junk rest of identifier
+            while (ct <= CC_ALPHA || nextCh == '$') {   /* junk rest of identifier*/
                 GNxtCh();
                 ct = cClass[nextCh];
             }
-            curOff = maxlen + 1;                        // lenght will exceed limit
+            curOff = maxlen + 1;                        /* lenght will exceed limit*/
         } else {
-            tokenStr[curOff++] = Toupper(nextCh);       // save name in upper case
+            tokenStr[curOff++] = Toupper(nextCh);       /* save name in upper case*/
             GNxtCh();
         }
         ct = cClass[nextCh];
     }
 
-    tokenStr[0] = curOff - 1;       // save pstr length
+    tokenStr[0] = curOff - 1;       /* save pstr length*/
 }
 
 
@@ -189,14 +189,14 @@ static void ParseString()
     word curOff = 1;
 
     tokenStrLen = 0;
-    // code simplified in port to C
+    /* code simplified in port to C*/
     while (1) {
         GNxtCh();
-        if (nextCh == '\r' || nextCh == '\n')   // strings can go over more than one line but cr lf ignored
+        if (nextCh == '\r' || nextCh == '\n')   /* strings can go over more than one line but cr lf ignored*/
             continue;
-        if (nextCh == QUOTE) {  // double quote passes through as single quote
+        if (nextCh == QUOTE) {  /* double quote passes through as single quote*/
             GNxtCh();
-            if (nextCh != QUOTE)    // single quote finishes string
+            if (nextCh != QUOTE)    /* single quote finishes string*/
                 break;
         }
         if (curOff != tokenMaxLen)
@@ -211,7 +211,7 @@ static void ParseString()
             }
         }
     }
-    tokenStr[0] = curOff - 1;   // record length of pstr
+    tokenStr[0] = curOff - 1;   /* record length of pstr*/
     if (tokenStr[0] == 0)
         TokenErrorAt(ERR189);   /* NULL STRING NOT ALLOWED */
     if (tooLong)
@@ -226,7 +226,7 @@ static void LocYylex()
     byte saveClass;
 
     while (1) {
-        saveClass = cClass[nextCh];     // the lookahead char
+        saveClass = cClass[nextCh];     /* the lookahead char*/
         tokenType = tokenTypeTable[saveClass];
         switch (typeProcIdx[saveClass]) {
         case 0: /* white space */
@@ -242,18 +242,18 @@ static void LocYylex()
         case 2: /* letters */
             tmp = curInfoP;
             GetName(255);
-            if (IsNotLit())     // will cause lit to expand
+            if (IsNotLit())     /* will cause lit to expand*/
                 return;
             curInfoP = tmp;
-            GNxtCh();           // carry on processing
+            GNxtCh();           /* carry on processing*/
             break;
         case 3: /* -, +, *, (,), ,, ;, = */
             GNxtCh();
             return;
         case 4: /* slash */
             GNxtCh();
-            inComment = true;       // assume we have a comment
-            if (nextCh != '*')      // no so return /
+            inComment = true;       /* assume we have a comment*/
+            if (nextCh != '*')      /* no so return /*/
                 return;
             GNxtCh();
             while (inComment) {
@@ -261,7 +261,7 @@ static void LocYylex()
                     GNxtCh();
                 }
                 GNxtCh();
-                if (nextCh == '/') {    // found end of comment
+                if (nextCh == '/') {    /* found end of comment*/
                     inComment = false;
                     GNxtCh();
                 }
@@ -312,7 +312,7 @@ void Yylex()
 
     if (yyAgain)
         yyAgain = false;
-    else if (afterEOF)  // return alternating END and ; to allow recovery
+    else if (afterEOF)  /* return alternating END and ; to allow recovery*/
         tokenType = ENDorSEMICOLON[endToggle ^= 1];
     else {
         LocYylex();
@@ -378,8 +378,8 @@ static void WrNestedExpression()
 }
 
 
-// convert and write Expression into lex tokens
-// stop when endTok, semicolon or new start symbol for <declaration> or <unit> seen
+/* convert and write Expression into lex tokens*/
+/* stop when endTok, semicolon or new start symbol for <declaration> or <unit> seen*/
 void ParseExpresion(byte endTok)
 {
     Yylex();
@@ -479,9 +479,9 @@ static void ChkNotArray()
 {
     if (TestFlag(dclFlags, F_ARRAY)) {
         TokenErrorAt(ERR63);    /* INVALID DIMENSION WITH THIS ATTRIBUTE */
-        ClrFlag(dclFlags, F_ARRAY); // can't be any form of array
+        ClrFlag(dclFlags, F_ARRAY); /* can't be any form of array*/
         ClrFlag(dclFlags, F_STARDIM);
-        arrayDim = 0;               // dim not applicable
+        arrayDim = 0;               /* dim not applicable*/
     }
 }
 
@@ -490,7 +490,7 @@ static void ChkNotStarDim()
 {
     if (TestFlag(dclFlags, F_STARDIM)) {
         TokenErrorAt(ERR62);    /* INVALID STAR DIMENSION WITH 'STRUCTURE' OR 'EXTERNAL' */
-        ClrFlag(dclFlags, F_STARDIM);   // reset to single instance
+        ClrFlag(dclFlags, F_STARDIM);   /* reset to single instance*/
         arrayDim = 1;
     }
 }
@@ -516,7 +516,7 @@ static void CreateStructMemberInfo()
             SetDimension(memDim);
         } else
             SetDimension(1);
-        SetParentOffset(savedCurInfo);      // this is the infoP of the structure
+        SetParentOffset(savedCurInfo);      /* this is the infoP of the structure*/
     }
 }
 
@@ -526,7 +526,7 @@ static void ChkAndSetAttributes(word factoredIdx)
 
     curSymbolP = declaringName;
     FindScopedInfo(*curScopeP);
-    if (curInfoP != 0) {        // identifier alredy in scope  - only valid for parameter
+    if (curInfoP != 0) {        /* identifier alredy in scope  - only valid for parameter*/
         WrXrefUse();
         if (TestInfoFlag(F_PARAMETER) && !TestInfoFlag(F_LABEL)) {
             cFlags = 0;                     /* check for existing flags */
@@ -553,7 +553,7 @@ static void ChkAndSetAttributes(word factoredIdx)
     }
     savedCurInfo = curInfoP;
     if (dclType == LIT_T) {
-        if (declaringBase != 0)         // lits cannot be based
+        if (declaringBase != 0)         /* lits cannot be based*/
             DeclarationError(ERR81);    /* CONFLICTING ATTRIBUTE WITH 'BASE' */
         SetLitAddr(lastLit);
         return;
@@ -585,7 +585,7 @@ static void ChkAndSetAttributes(word factoredIdx)
     }
     if (TestInfoFlag(F_PARAMETER))
         factoredParamCnt++;
-    else if (factoredIdx - factoredParamCnt != 1)   // isNewVar first non parameter var as packed
+    else if (factoredIdx - factoredParamCnt != 1)   /* isNewVar first non parameter var as packed*/
         SetInfoFlag(F_PACKED);
     SetInfoFlag(F_LABEL);
     if (dclType == STRUCT_T)
@@ -758,14 +758,14 @@ static void ParseDclDataType()
         dclType = ADDRESS_T;
     else if (YylexMatch(T_STRUCTURE)) {
         dclType = STRUCT_T;
-        ChkNotStarDim();        // illegal for structure to have * dim
+        ChkNotStarDim();        /* illegal for structure to have * dim*/
         ParseStructMem();
     } else if (YylexMatch(T_LABEL)) {
         dclType = LABEL_T;
         ChkNotArray();
     } else {
         TokenErrorAt(ERR61);    /* MISSING TYPE */
-        dclType = BYTE_T;       // assume byte
+        dclType = BYTE_T;       /* assume byte*/
     }
 }
 
@@ -807,14 +807,14 @@ static void ParseDeclType()
 }
 
 /*
-  ࠧ��� � ᮧ����� �����䨪��� ⨯� LITERALLY
+  à §¡®à ¨ á®§¤ ­¨¥ ¨¤¥­â¨ä¨ª â®à  â¨¯  LITERALLY
 */
 static void ParseLiterally()
 {
     tokenMaxLen = MAX_LIT_LENGTH;
     if (YylexNotMatch(T_STRING)) {
         TokenErrorAt(ERR56);    /* INVALID MACRO TEXT, NOT A STRING CONSTANT */
-        tokenStr[0] = 1;        // give default of a single space
+        tokenStr[0] = 1;        /* give default of a single space*/
         tokenStr[1] = ' ';
     }
     tokenMaxLen = 256;
@@ -875,7 +875,7 @@ static void ParseBaseSpecifier()
     }
 } /* ParseBaseSpecifier() */
 
-// parse <variable name specifier>
+/* parse <variable name specifier>*/
 static void ParseVariableNameSpecifier()
 {
     if (YylexNotMatch(T_IDENTIFIER))
@@ -890,18 +890,18 @@ static void ParseVariableNameSpecifier()
         declBasedNames[declNameCnt] = 0;
         if (!isNewVar) {
             FindScopedInfo(*curScopeP);
-            if (curInfoP == 0)      // new var definition
+            if (curInfoP == 0)      /* new var definition*/
                 isNewVar = true;
         }
-        if (YylexMatch(T_BASED)) {  // check for BASED variant
+        if (YylexMatch(T_BASED)) {  /* check for BASED variant*/
             ParseBaseSpecifier();
             if (basedInfo != 0) {
                 curInfoP = basedInfo;
-                // base var has to be basic address not a based var or array var
+                /* base var has to be basic address not a based var or array var*/
                 if (TestInfoFlag(F_BASED) || TestInfoFlag(F_ARRAY) || GetType() != ADDRESS_T) {
                     TokenErrorAt(ERR50);    /* INVALID ATTRIBUTES FOR BASE */
                     basedInfo = 0;
-                } else if (TestInfoFlag(F_MEMBER)) {    // for structure var base, structure cannot be array or based
+                } else if (TestInfoFlag(F_MEMBER)) {    /* for structure var base, structure cannot be array or based*/
                     curInfoP = GetParentOffset();
                     if (TestInfoFlag(F_ARRAY) || TestInfoFlag(F_BASED)) {
                         TokenErrorAt(ERR52);    /* INVALID BASE, MEMBER OF BASED STRUCTURE OR ARRAY OF STRUCTURES */
@@ -919,8 +919,8 @@ void ParseDeclareNames()
 {
     declNameCnt = 0;
     isNewVar = false;
-    if (YylexMatch(T_LPAREN)) { // factored names list?
-        while (1) {     // collect the variable names
+    if (YylexMatch(T_LPAREN)) { /* factored names list?*/
+        while (1) {     /* collect the variable names*/
             ParseVariableNameSpecifier();
             if (YylexNotMatch(T_COMMA))
                 break;
@@ -934,10 +934,10 @@ void ParseDeclareNames()
         ParseVariableNameSpecifier();
 }
 
-// parse <declare element>
+/* parse <declare element>*/
 void ParseDeclareElementList()
 {
-    if (stmtLabelCnt != 0)  // declare cannot have label prefix
+    if (stmtLabelCnt != 0)  /* declare cannot have label prefix*/
         SyntaxError(ERR46); /* ILLEGAL USE OF LABEL */
     while (1) {
         ParseDeclareNames();
@@ -950,7 +950,7 @@ void ParseDeclareElementList()
     }
 }
 
-// lifted to file scope for nested procedures
+/* lifted to file scope for nested procedures*/
 bool hasParams;
 
 
@@ -1053,7 +1053,7 @@ static void AddParam()
     FindScopedInfo(*curScopeP);
     if (curInfoP != 0)
         TokenErrorAt(ERR38);    /* DUPLICATE PARAMETER NAME */
-    CreateInfo(*curScopeP, BYTE_T); // for now assume byte
+    CreateInfo(*curScopeP, BYTE_T); /* for now assume byte*/
     WrXrefDef();
     SetInfoFlag(F_PARAMETER);
     paramCnt++;
@@ -1079,14 +1079,14 @@ static void ParseParams()
             RecoverToSemiOrRP();
             Yylex();
         }
-        curInfoP = curProcInfoP;    // note number of params. info's follow procInfo
+        curInfoP = curProcInfoP;    /* note number of params. info's follow procInfo*/
         SetParamCnt((byte)paramCnt);
     } else
         hasParams = false;
 }
 
 
-// parse <procedure statement> (label already parsed)
+/* parse <procedure statement> (label already parsed)*/
 
 void ProcProcStmt()
 {
@@ -1094,26 +1094,26 @@ void ProcProcStmt()
 
     tmp = curProcInfoP;
     curSymbolP = stmtLabels[1];
-    FindScopedInfo(*curScopeP);   // look up procedure
-    if (curInfoP != 0)              // error if already exists
+    FindScopedInfo(*curScopeP);   /* look up procedure*/
+    if (curInfoP != 0)              /* error if already exists*/
         SyntaxError(ERR34); /* DUPLICATE procedure DECLARATION */
-    CreateInfo(*curScopeP, PROC_T);   // create a new procedure info block with current scope
+    CreateInfo(*curScopeP, PROC_T);   /* create a new procedure info block with current scope*/
     SetInfoFlag(F_LABEL);
     WrXrefDef();
-    if (procCnt == 254)     // oops too many procedures
+    if (procCnt == 254)     /* oops too many procedures*/
         FatalError(ERR35);  /* LIMIT EXCEEDED: NUMBER OF PROCEDURES */
-    procInfo[++procCnt] = curInfoP;     // save procedure info
-    curScope[PROCID] = (byte)procCnt;   // set scope procedure id
+    procInfo[++procCnt] = curInfoP;     /* save procedure info*/
+    curScope[PROCID] = (byte)procCnt;   /* set scope procedure id*/
     curProcInfoP = curInfoP;
-    curScope[DOBLKCNT] = 0;     // reset do block count for this procedure
+    curScope[DOBLKCNT] = 0;     /* reset do block count for this procedure*/
     doBlkCnt = 0;
-    PushBlock(*curScopeP);      // push current scope
+    PushBlock(*curScopeP);      /* push current scope*/
     ParseParams();
     ParseRetType();
     ParseProcAttrib();
     /* write info to tx1 stream */
-    curInfoP = curProcInfoP;            // accessors use curInfoP
-    if (!TestInfoFlag(F_EXTERNAL)) {    // not external
+    curInfoP = curProcInfoP;            /* accessors use curInfoP*/
+    if (!TestInfoFlag(F_EXTERNAL)) {    /* not external*/
         WrByte(L_PROCEDURE);
         WrInfoOffset(curInfoP);
         WrByte(L_SCOPE);
@@ -1123,10 +1123,10 @@ void ProcProcStmt()
         WrInfoOffset(curInfoP);
     }
     SetProcId(curScope[PROCID]);
-    if (tmp != 0) { // had valid entry curInfoP
+    if (tmp != 0) { /* had valid entry curInfoP*/
         curInfoP = tmp;
-        if (TestInfoFlag(F_REENTRANT))  // were we in re-entrant proc?
+        if (TestInfoFlag(F_REENTRANT))  /* were we in re-entrant proc?*/
             SyntaxError(ERR88); /* INVALID procedure NESTING, ILLEGAL IN reentrant procedure */
-        curInfoP = curProcInfoP;    // set curInfoP to new proc's infoP
+        curInfoP = curProcInfoP;    /* set curInfoP to new proc's infoP*/
     }
 }
