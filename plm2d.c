@@ -25,7 +25,7 @@
 
 #include "plm.h"
 
-// lifted to file scope
+/* lifted to file scope*/
 static word wC267, wC269, wC26B, wC26D;
 static byte bC26F;
 static byte bC266;
@@ -58,7 +58,7 @@ static bool Sub_7254(byte arg1b, word arg2w)
 }
 
 /*
-   β. ®―¥ΰ ζ¨ο ­ ¤ ª®­αβ ­β ¬¨
+  ΒΒ ΓΆ. Β®Β―Β¥Γ Β Γ¦Β¨Γ― Β­Β Β¤ ΒªΒ®Β­Γ΅ΓΆΒ Β­ΓΆΒ Β¬Β¨
 */
 static word MathConstant()
 {
@@ -82,7 +82,7 @@ static word MathConstant()
     case 16: return High(wC267);
     case 17: return wC267;
     }
-    return wC267;   // added to prevent compiler warning C4715
+    return wC267;   /* added to prevent compiler warning C4715*/
 }
 
 static void Sub_73C5()
@@ -286,7 +286,7 @@ static bool Sub_765B(byte arg1b, byte arg2b, byte arg3b)
 {
     bool i;
 
-    // make visible to previously nested procedures
+    /* make visible to previously nested procedures*/
     arg1b_765B = arg1b;
     arg2b_765B = arg2b;
     arg3b_765B = arg3b;
