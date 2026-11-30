@@ -25,7 +25,7 @@
 
 #include "plm.h"
 
-// lifted to file scope
+/* lifted to file scope*/
 static word itemArgs[4];
 
 
@@ -74,7 +74,7 @@ static void Error_6()
 }
 
 
-void MiscControl() // was also in plm4a.c
+void MiscControl() /* was also in plm4a.c*/
 {
     byte name[NAME_SLOT + 2];
     byte marker;
