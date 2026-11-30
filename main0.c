@@ -53,16 +53,16 @@ static void ParseCommandLine()
     offCurCh = offLastCh;
     if (offFirstChM1 != 0)
         while (cmdLineP != NULL) {
-            ParseControlLine((pointer) cmdLineP + offFirstChM1);   // ParseControlLine will move to first char
-            offFirstChM1 = 2;   // offset to first char - 1
-            cmdLineP = cmdLineP->link;                    // continuation line
+            ParseControlLine((pointer) cmdLineP + offFirstChM1);   /* ParseControlLine will move to first char*/
+            offFirstChM1 = 2;   /* offset to first char - 1*/
+            cmdLineP = cmdLineP->link;                    /* continuation line*/
         }
-    offFirstChM1 = 0;       // 0 if no more cmd line
+    offFirstChM1 = 0;       /* 0 if no more cmd line*/
     curScopeP = (wpointer)curScope;
-    inChrP = &firstCh[0];      // GNxtCh will see \n and get a non blank line
+    inChrP = &firstCh[0];      /* GNxtCh will see \n and get a non blank line*/
     blockDepth = 1;
     procChains[1] = 0;
-    GNxtCh();               // get the first char
+    GNxtCh();               /* get the first char*/
 } /* ParseCommandLine() */
 
 static void LexPass()
@@ -81,5 +81,5 @@ word Start0()
         errorLevel = 1;
     }
     FinishLexPass();            /* exception goes to here */
-    return 1; // Chain(overlay[1]);
+    return 1; /* Chain(overlay[1]);*/
 }
