@@ -26,18 +26,18 @@
 #include "plm.h"
 #include <stdio.h>
 #include <stdlib.h>
-//#define LOWMEM  0x613F      // plm lowest value of MEMORY
-//#define HIGHMEM 0xffff
+/*#define LOWMEM  0x613F      // plm lowest value of MEMORY*/
+/*#define HIGHMEM 0xffff*/
 
 static pointer memory;
 offset_t MEMORY;
 
 /*
-  отдельная память под строки LITERALLY
+  ┬о├в┬д┬е┬л├м┬н┬а├п ┬п┬а┬м├п├в├м ┬п┬о┬д ├б├в├а┬о┬к┬и LITERALLY
 */
-static pointer litBottom;     // блок памяти
-static pointer litTop;        // верхушка блока (последний байт блока)
-static pointer litFree;       // указатель на свободную область блока
+static pointer litBottom;     /* ┬б┬л┬о┬к ┬п┬а┬м├п├в┬и*/
+static pointer litTop;        /* ┬в┬е├а├е├г├и┬к┬а ┬б┬л┬о┬к┬а (┬п┬о├б┬л┬е┬д┬н┬и┬й ┬б┬а┬й├в ┬б┬л┬о┬к┬а)*/
+static pointer litFree;       /* ├г┬к┬а┬з┬а├в┬е┬л├м ┬н┬а ├б┬в┬о┬б┬о┬д┬н├г├о ┬о┬б┬л┬а├б├в├м ┬б┬л┬о┬к┬а*/
 
 
 void initMem()
@@ -61,7 +61,7 @@ offset_t MemCk()
 
 offset_t ptr2Off(pointer p)
 {
-    if (p == 0)     // allow NULL
+    if (p == 0)     /* allow NULL*/
         return 0;
     if (p < memory || p >= memory+0xF7FF)
     {
@@ -73,14 +73,14 @@ offset_t ptr2Off(pointer p)
 
 pointer off2Ptr(offset_t off)
 {
-    if (off == 0)       // allow NULL
+    if (off == 0)       /* allow NULL*/
         return 0;
     return (memory + off);
 }
 
 
 /*
-  выделение памяти в области строк LITERALLY
+  ┬в├л┬д┬е┬л┬е┬н┬и┬е ┬п┬а┬м├п├в┬и ┬в ┬о┬б┬л┬а├б├в┬и ├б├в├а┬о┬к LITERALLY
 */
 pointer AllocLiterally(word len)
 {
