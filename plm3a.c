@@ -38,7 +38,7 @@ byte b4813[] = {
     8, 1, 3, 1, 8 };
 
 
-byte /* tx1Buf[1280], use plm0a.c nmsBuf[1280], use main6.c */ atBuf[1280], objBuf[1280];   // use buffer in plm0a.c
+byte /* tx1Buf[1280], use plm0a.c nmsBuf[1280], use main6.c */ atBuf[1280], objBuf[1280];   /* use buffer in plm0a.c*/
 word w7197;
 byte b7199;
 byte rec2[54] = { 2, 0, 0 };
@@ -49,11 +49,11 @@ byte rec16_3[304] = { 0x16, 0, 0, 2 };
 byte rec16_4[304] = { 0x16, 0, 0, 4 };
 byte rec12[1024] = { 0x12, 0, 0, 1 };
 byte rec6[306] = { 6, 0, 0, 0 };
-// byte rec22[154] = { 0x22, 0, 0, 3 }; // use the larger array from pdata4.c
-// byte rec24_1[154] = { 0x24, 0, 0, 1, 3 }; // use the larger array from pdata4.c
+/* byte rec22[154] = { 0x22, 0, 0, 3 }; // use the larger array from pdata4.c*/
+/* byte rec24_1[154] = { 0x24, 0, 0, 1, 3 }; // use the larger array from pdata4.c*/
 byte rec24_2[154] = { 0x24, 0, 0, 2, 3 };
 byte rec24_3[154] = { 0x24, 0, 0, 4, 3 };
-// byte rec20[153] = { 0x20, 0, 0, 3 }; // use the larger array from pdata4.c
+/* byte rec20[153] = { 0x20, 0, 0, 3 }; // use the larger array from pdata4.c*/
 
 
 void Sub_4889()
@@ -122,13 +122,13 @@ word Sub_4984()
     case 1: return 2;   /* ADDRESS_T */
     case 2: return GetParentOffset();   /* STRUCT_T */
     }
-    return 0;       // inserted to avoid compiler warning
+    return 0;       /* inserted to avoid compiler warning*/
 }
 
 
 void Sub_49BC(word arg1w, word arg2w, word arg3w)
 {
-    word tmp[8];    //!!! ­  ¢áïª¨© á«ãç © à §¬¥à ¡®«ìè¥ ­ã¦­®£®(3)
+    word tmp[8];    /*!!! Â­Â  Â¢Ã¡Ã¯ÂªÂ¨Â© Ã¡Â«Ã£Ã§Â Â© Ã Â Â§Â¬Â¥Ã  Â¡Â®Â«Ã¬Ã¨Â¥ Â­Ã£Â¦Â­Â®Â£Â®(3)*/
     byte a3 = 0xa3;
     tmp[0] = arg1w;
     tmp[1] = arg2w;
