@@ -35,14 +35,14 @@ var_t var;
 bool regetTx1Item = false;
 bool tx2LinfoPending = false;
 linfo_t linfo = { 0, 0 };
-//!!! linfo_t linfo;
+/*!!! linfo_t linfo;*/
 tx1item_t tx1Item;
 byte tx1Aux2;
 byte tx1Aux1;
 byte tx1RdBuf[512];
-//byte tx2Buf[512]; use larger buf in main6.c
+/*byte tx2Buf[512]; use larger buf in main6.c*/
 byte xrfBuf[512];
-// byte atBuf[512]; use version in plm3a.c
+/* byte atBuf[512]; use version in plm3a.c*/
 byte b91C0;
 
 
@@ -111,7 +111,7 @@ word Start1()
     if (hasErrors)
     {
         errorLevel = 1;
-        return 6;               // Chain(overlay[6]);
+        return 6;               /* Chain(overlay[6]);*/
     }
-    return 2;                   // Chain(overlay[2]);
+    return 2;                   /* Chain(overlay[2]);*/
 }
