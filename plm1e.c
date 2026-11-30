@@ -49,7 +49,7 @@ byte Sub_5945()
     }
 
     if (MatchTx1Item(L_EQ)) {
-        PushParseByte(0);               // <expression>
+        PushParseByte(0);               /* <expression>*/
         ExpressionStateMachine();
         if (i != 0) {
             ExprMakeNode(I_COLONEQUALS, i + 1);
@@ -127,7 +127,7 @@ void Expression()
     markedStSP = stSP;
 }
 
-// lifted to file scope
+/* lifted to file scope*/
 static word topNode;
 static word w99C1;
 
@@ -468,13 +468,13 @@ word SerialiseParse(word arg1w)
         case 0: SerialiseParse0(); break;
         case 1: SerialiseParse1(); break;
         case 2: SerialiseParse2(); break;
-        case 3: SerialiseParse3(); break;  // CALL
+        case 3: SerialiseParse3(); break;  /* CALL*/
         case 4: SerialiseParse4(); break;
         case 5: SerialiseParse5(); break;
         case 6: SerialiseParse6(); break;
         case 7: SerialiseParse7(); break;
         case 8: SerialiseParse8(); break;
-        case 9: SerialiseParse9(); break; // COLONEQUALS
+        case 9: SerialiseParse9(); break; /* COLONEQUALS*/
         case 10: SerialiseParse10(); break;
         case 11: SerialiseParse11(); break;
         case 12: SerialiseParse12(); break;
@@ -487,12 +487,12 @@ word SerialiseParse(word arg1w)
     return st3Stack[arg1w];
 }
 
-static byte stkBlocks[20];      /* стек блоков кода (PROC, LOOP, WHILE, FOR , CASE) */
+static byte stkBlocks[20];      /* ├б├в┬е┬к ┬б┬л┬о┬к┬о┬в ┬к┬о┬д┬а (PROC, LOOP, WHILE, FOR , CASE) */
 static bool b9A13[20];
 static word procInfoStack[20];
-static word hNodes[20];         /* стек меток начала цикла */
-static word eNodes[20];         /* стек меток конца цикла */
-static word nNodes[20];         /* стек меток для возможного CONTINUE */
+static word hNodes[20];         /* ├б├в┬е┬к ┬м┬е├в┬о┬к ┬н┬а├з┬а┬л┬а ├ж┬и┬к┬л┬а */
+static word eNodes[20];         /* ├б├в┬е┬к ┬м┬е├в┬о┬к ┬к┬о┬н├ж┬а ├ж┬и┬к┬л┬а */
+static word nNodes[20];         /* ├б├в┬е┬к ┬м┬е├в┬о┬к ┬д┬л├п ┬в┬о┬з┬м┬о┬ж┬н┬о┬г┬о CONTINUE */
 static word w9A9F[20];
 static word w9AC7[20];
 static word controlSP;
@@ -576,7 +576,7 @@ static void  ChkEndOfStmt()
 {
     if (MatchTx2AuxFlag(128)) {
         WrTx2ExtError(ERR32);   /* INVALID SYNTAX, TEXT IGNORED UNTIL ';' */
-        while ((tx1Aux2 & 0x80) != 0) { // skip Expression items
+        while ((tx1Aux2 & 0x80) != 0) { /* skip Expression items*/
             GetTx1Item();
         }
         SetRegetTx1Item();
@@ -584,7 +584,7 @@ static void  ChkEndOfStmt()
 }
 
 /*
-  завершаем цикл DO <var> = n TO m
+  ┬з┬а┬в┬е├а├и┬а┬е┬м ├ж┬и┬к┬л DO <var> = n TO m
 */
 static void ParseEndFOR()
 {
@@ -595,7 +595,7 @@ static void ParseEndFOR()
     eLab = eNodes[controlSP];
     if ((w = w9A9F[controlSP]) == 0)
     {
-        /* создаем метку для возможного CONTINUE */
+        /* ├б┬о┬з┬д┬а┬е┬м ┬м┬е├в┬к├г ┬д┬л├п ┬в┬о┬з┬м┬о┬ж┬н┬о┬г┬о CONTINUE */
         WrTx2Item1Arg(T2_LOCALLABEL, nNodes[controlSP]);
         curInfoP = p;
         if (GetType() == BYTE_T)
@@ -727,7 +727,7 @@ static void IterativeDoStatement()
     p = WrTx2Item2Arg(T2_JMPFALSE, t, Sub_42EF(p));
 
     /*
-      создаем метку для возможного оператора CONTINUE
+      ├б┬о┬з┬д┬а┬е┬м ┬м┬е├в┬к├г ┬д┬л├п ┬в┬о┬з┬м┬о┬ж┬н┬о┬г┬о ┬о┬п┬е├а┬а├в┬о├а┬а CONTINUE
     */
     nNodes[controlSP] = NewLocalLabel();
 
@@ -750,7 +750,7 @@ static void IterativeDoStatement()
 }
 
 /*
-  начинаем цикл REPEAT .. UNTIL <?>
+  ┬н┬а├з┬и┬н┬а┬е┬м ├ж┬и┬к┬л REPEAT .. UNTIL <?>
 */
 static void ParseREPEAT()
 {
@@ -760,22 +760,22 @@ static void ParseREPEAT()
     p = NewLocalLabel();
     r = NewLocalLabel();
     q = NewLocalLabel();
-    hNodes[controlSP] = p;      // метка начала цикла
-    nNodes[controlSP] = r;      // метка для CONTINUE
-    eNodes[controlSP] = q;      // метка конца цикла
+    hNodes[controlSP] = p;      /* ┬м┬е├в┬к┬а ┬н┬а├з┬а┬л┬а ├ж┬и┬к┬л┬а*/
+    nNodes[controlSP] = r;      /* ┬м┬е├в┬к┬а ┬д┬л├п CONTINUE*/
+    eNodes[controlSP] = q;      /* ┬м┬е├в┬к┬а ┬к┬о┬н├ж┬а ├ж┬и┬к┬л┬а*/
     r = WrTx2Item1Arg(T2_LOCALLABEL, p);
 }
 
 /*
-  завершаем цикл REPEAT ... UNTIL <?>
+  ┬з┬а┬в┬е├а├и┬а┬е┬м ├ж┬и┬к┬л REPEAT ... UNTIL <?>
 */
 static void ParseUNTIL()
 {
     word r, lBeg, lEnd, lNxt;
 
-    lBeg = hNodes[controlSP];           // метка начала цикла
-    lEnd = eNodes[controlSP];           // метка конца цикла
-    lNxt = nNodes[controlSP];           // метка для возможного CONTINUE
+    lBeg = hNodes[controlSP];           /* ┬м┬е├в┬к┬а ┬н┬а├з┬а┬л┬а ├ж┬и┬к┬л┬а*/
+    lEnd = eNodes[controlSP];           /* ┬м┬е├в┬к┬а ┬к┬о┬н├ж┬а ├ж┬и┬к┬л┬а*/
+    lNxt = nNodes[controlSP];           /* ┬м┬е├в┬к┬а ┬д┬л├п ┬в┬о┬з┬м┬о┬ж┬н┬о┬г┬о CONTINUE*/
 
     WrTx2Item1Arg(T2_LOCALLABEL, lNxt);
     r = Sub_6917();
@@ -817,8 +817,8 @@ static void ParseEND()
 
 
 /*
-  Ищет в стеке блоков кода вхождения WHILE или FOR, принадлежащие
-  текущей PROC.
+  ┬И├й┬е├в ┬в ├б├в┬е┬к┬е ┬б┬л┬о┬к┬о┬в ┬к┬о┬д┬а ┬в├е┬о┬ж┬д┬е┬н┬и├п WHILE ┬и┬л┬и FOR, ┬п├а┬и┬н┬а┬д┬л┬е┬ж┬а├й┬и┬е
+  ├в┬е┬к├г├й┬е┬й PROC.
 */
 unsigned int FindControl(void)
 {
@@ -830,7 +830,7 @@ unsigned int FindControl(void)
         if (stkBlocks[curSP] == DO_PROC)
         {
             /*
-              если добрались до начала процедуры, то дальше не ищем
+              ┬е├б┬л┬и ┬д┬о┬б├а┬а┬л┬и├б├м ┬д┬о ┬н┬а├з┬а┬л┬а ┬п├а┬о├ж┬е┬д├г├а├л, ├в┬о ┬д┬а┬л├м├и┬е ┬н┬е ┬и├й┬е┬м
             */
             break;
         }
@@ -843,7 +843,7 @@ unsigned int FindControl(void)
 
 
 /*
-  Подменяем BREAK на <JMP конец_текущего_блока>
+  ┬П┬о┬д┬м┬е┬н├п┬е┬м BREAK ┬н┬а <JMP ┬к┬о┬н┬е├ж_├в┬е┬к├г├й┬е┬г┬о_┬б┬л┬о┬к┬а>
 */
 static void ParseBREAK()
 {
@@ -853,17 +853,17 @@ static void ParseBREAK()
 
     if (cycleSP != 0)
     {
-        // подставляем джамп
+        /* ┬п┬о┬д├б├в┬а┬в┬л├п┬е┬м ┬д┬ж┬а┬м┬п*/
         WrTx2Item1Arg(T2_JMP, eNodes[cycleSP]);
     } else {
-        // мы вне блока, это не допустимо
+        /* ┬м├л ┬в┬н┬е ┬б┬л┬о┬к┬а, ├н├в┬о ┬н┬е ┬д┬о┬п├г├б├в┬и┬м┬о*/
         FatalError(ERR220);
     }
 }
 
 
 /*
-  Подменяем CONTINUE на <JMP следующая_итерация>
+  ┬П┬о┬д┬м┬е┬н├п┬е┬м CONTINUE ┬н┬а <JMP ├б┬л┬е┬д├г├о├й┬а├п_┬и├в┬е├а┬а├ж┬и├п>
 */
 static void ParseCONTINUE()
 {
@@ -873,7 +873,7 @@ static void ParseCONTINUE()
 
     if (cycleSP != 0)
     {
-        // подставляем джамп
+        /* ┬п┬о┬д├б├в┬а┬в┬л├п┬е┬м ┬д┬ж┬а┬м┬п*/
         if (stkBlocks[cycleSP] == DO_WHILE)
         {
             WrTx2Item1Arg(T2_JMP, hNodes[cycleSP]);
@@ -883,7 +883,7 @@ static void ParseCONTINUE()
             WrTx2Item1Arg(T2_JMP, nNodes[cycleSP]);
         }
     } else {
-        // мы вне блока, это не допустимо
+        /* ┬м├л ┬в┬н┬е ┬б┬л┬о┬к┬а, ├н├в┬о ┬н┬е ┬д┬о┬п├г├б├в┬и┬м┬о*/
         FatalError(ERR221);
     }
 }
@@ -905,7 +905,7 @@ static void ParseCALL()
     ChkEndOfStmt();
 }
 
-static void ReturnStatement()   // return already seen
+static void ReturnStatement()   /* return already seen*/
 {
     word p;
     byte i;
@@ -918,7 +918,7 @@ static void ReturnStatement()   // return already seen
     i = GetDataType();
     if (MatchTx2AuxFlag(0x80)) { /* there is an Expression item */
         SetRegetTx1Item();
-        if (i == 0)             // untyped procedure
+        if (i == 0)             /* untyped procedure*/
             WrTx2Error(ERR136); /* INVALID RETURN FOR UNTYPED PROCEDURE, VALUE ILLEGAL */
         p = Sub_6917();
         if (i == BYTE_T)
@@ -926,7 +926,7 @@ static void ReturnStatement()   // return already seen
         else
             p = WrTx2Item1Arg(T2_RETURNWORD, Sub_42EF(p));
     } else {
-        if (i != 0)             // typed procedure
+        if (i != 0)             /* typed procedure*/
             WrTx2Error(ERR137); /* MISSING VALUE IN RETURN FOR TYPED PROCEDURE */
         p = WrTx2Item(T2_RETURN);
     }
@@ -934,27 +934,27 @@ static void ReturnStatement()   // return already seen
     ChkEndOfStmt();
 }
 
-// <8080 dependent statement>
+/* <8080 dependent statement>*/
 static  void I8080DependentStatement()
 {
     MapLToT2();
     ChkEndOfStmt();
 }
 
-// <goto statement>
+/* <goto statement>*/
 static void GotoStatement()
 {
-    if (NotMatchTx1Item(L_IDENTIFIER))      // no goto identifier
+    if (NotMatchTx1Item(L_IDENTIFIER))      /* no goto identifier*/
         WrTx2Error(ERR142); /* MISSING IDENTIFIER FOLLOWING GOTO */
     else {
-        ChkIdentifier();                    // can only goto label
+        ChkIdentifier();                    /* can only goto label*/
         if (GetType() != LABEL_T)
             WrTx2ExtError(ERR143);  /* INVALID REFERENCE FOLLOWING GOTO, NOT A LABEL */
         else {
-            if (High(GetScope()) == 1 && High(procChains[blockDepth]) != 1)     // goto is from local to a module level target
-                SetInfoFlag(F_MODGOTO);                                         // flag target as module level label
-            if (High(GetScope()) == 1 || High(GetScope()) == High(procChains[blockDepth])) {    // its module level to module level or local to local
-                WrTx2Item1Arg(T2_GOTO, curInfoP - botInfo);                     // write lex token with normalised infoOffset
+            if (High(GetScope()) == 1 && High(procChains[blockDepth]) != 1)     /* goto is from local to a module level target*/
+                SetInfoFlag(F_MODGOTO);                                         /* flag target as module level label*/
+            if (High(GetScope()) == 1 || High(GetScope()) == High(procChains[blockDepth])) {    /* its module level to module level or local to local*/
+                WrTx2Item1Arg(T2_GOTO, curInfoP - botInfo);                     /* write lex token with normalised infoOffset*/
                 ChkEndOfStmt();
             } else
                 WrTx2ExtError(ERR144); /* INVALID GOTO LABEL, NOT AT LOCAL OR MODULE LEVEL */
@@ -963,39 +963,39 @@ static void GotoStatement()
 }
 
 
-// <goto statement>
+/* <goto statement>*/
 static void GoStatement()
 {
     if (NotMatchTx1Item(L_TO))
         WrTx2Error(ERR145);     /* MISSING 'TO' FOLLOWING 'GO' */
-    GotoStatement();                // handle as normal GOTO
+    GotoStatement();                /* handle as normal GOTO*/
 }
 
-// <locator> (AT already parsed)
+/* <locator> (AT already parsed)*/
 static void Locator()
 {
     offset_t p;
-    p = tx1Item.dataw[0];       // info for variable
+    p = tx1Item.dataw[0];       /* info for variable*/
 
-    GetTx1Item();               // junk the (
-    RestrictedExpression();     // get the AT Expression
+    GetTx1Item();               /* junk the (*/
+    RestrictedExpression();     /* get the AT Expression*/
     WrAtFileByte(ATI_AHDR);
-    WrAtFileWord(p - botInfo);  // normalise the info offset
-    WrAtFileWord(curStmtNum);   // statement number
-    WrAtFileWord(var.infoOffset);   // info offset for identifier in Expression
-    WrAtFileWord(var.arrayIndex);   // any array index
-    WrAtFileWord(var.nestedArrayIndex); // ditto for any structure element
-    WrAtFileWord(var.val);          // the +/- delta
+    WrAtFileWord(p - botInfo);  /* normalise the info offset*/
+    WrAtFileWord(curStmtNum);   /* statement number*/
+    WrAtFileWord(var.infoOffset);   /* info offset for identifier in Expression*/
+    WrAtFileWord(var.arrayIndex);   /* any array index*/
+    WrAtFileWord(var.nestedArrayIndex); /* ditto for any structure element*/
+    WrAtFileWord(var.val);          /* the +/- delta*/
     ExpectRParen(ERR146);   /* MISSING ') ' AFTER 'AT' RESTRICTED Expression */
 }
 
 void Initialization()
 {
     word p, cnt;
-    p = tx1Item.dataw[0];       // info of variable being initialised
-    GetTx1Item();               // get next item
-    cnt = InitialValueList(p);      // parse the initialisation list
-    if ((curInfoP = p) != botInfo)  // set the dimension if variable and (*) was specified
+    p = tx1Item.dataw[0];       /* info of variable being initialised*/
+    GetTx1Item();               /* get next item*/
+    cnt = InitialValueList(p);      /* parse the initialisation list*/
+    if ((curInfoP = p) != botInfo)  /* set the dimension if variable and (*) was specified*/
         if (TestInfoFlag(F_STARDIM))
             SetDimension(cnt);
 }
@@ -1034,8 +1034,8 @@ void ParseLexItems()
         case 19: MapLToT2(); break;     /* L_LABELDEF, L_LOCALLABEL, L_JMP, L_JMPFALSE, L_CASELABEL */
         case 20:
             curInfoP = tx1Item.dataw[0];  /* L_EXTERNAL */
-            SetInfoFlag(F_DECLARED);      // flag proc as declared & defined
-            SetInfoFlag(F_DEFINED);       // PMO - possible improvement to only flag if used
+            SetInfoFlag(F_DECLARED);      /* flag proc as declared & defined*/
+            SetInfoFlag(F_DEFINED);       /* PMO - possible improvement to only flag if used*/
             break;
         case 21: ParseBREAK(); break;   /* L_BREAK */
         case 22: ParseCONTINUE(); break;/* L_CONTINUE */
