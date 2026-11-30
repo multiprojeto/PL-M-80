@@ -65,19 +65,19 @@ void Fflush(file_t *fp)
 }
 
 /*
-  ���१�஢����� �⥭�� �� 䠩��
+  ï¿½ï¿½ï¿½à¥§ï¿½à®¢ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½â¥­ï¿½ï¿½ ï¿½ï¿½ ä ©ï¿½ï¿½
 */
 void Fread(file_t *fp, pointer buf, word cnt) {
 
-//      if (fread(buf, 1, cnt, fp->aftn) != cnt)
-//              fatalIO(fp, IOERR_254);
+/*      if (fread(buf, 1, cnt, fp->aftn) != cnt)*/
+/*              fatalIO(fp, IOERR_254);*/
 
     word inbuf = fp->actual - fp->curoff;
 
     for (;;) {
         word avail = cnt > inbuf ? inbuf : cnt;
         if (fp->actual == 0)
-            FatlIO(fp, IOERR_254);              // ATTEMPT TO READ PAST EOF
+            FatlIO(fp, IOERR_254);              /* ATTEMPT TO READ PAST EOF*/
         memmove(buf, &fp->bufP[fp->curoff], avail);
         fp->curoff += avail;
         if((cnt -= avail) == 0)
@@ -92,12 +92,12 @@ void Fread(file_t *fp, pointer buf, word cnt) {
 }
 
 /*
-  ���१�஢����� ������ � 䠩�
+  ï¿½ï¿½ï¿½à¥§ï¿½à®¢ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ ä ©ï¿½
 */
 void Fwrite(file_t * fp, pointer buf, word len)
 {
-//      if (fwrite(buf, 1, len, fp->aftn) != len)
-//              fatalIO(fp, errno);
+/*      if (fwrite(buf, 1, len, fp->aftn) != len)*/
+/*              fatalIO(fp, errno);*/
 
     word wcnt;
     word spaceInBuf = fp->bsize - fp->curoff;
