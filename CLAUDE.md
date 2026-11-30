@@ -72,6 +72,7 @@ Exit status: `0` success, `1` source errors, `2` command-line/environment failur
 | `z80asm.c` / `z80asm.h` | Z80 backend (unchanged default target) |
 | `avrasm.c` / `avrasm.h` | **AVR backend** (new): `AVR_Code`, `AVR_Label`, `AVR_End`, literal pool, `LXI`→`LDS` |
 | `avrrt.plm` | AVR runtime library in PL/M source (P0029 divide, P0030 modulo, P0034 multiply, P0095 subtract, P0098 compare, P0101 test-not-zero, MIN, MAX) |
+| `avrrt.inc` | `$INCLUDE`-compatible runtime library (no `PUBLIC` qualifier, no module wrapper; `$INCLUDE (avrrt.inc)` inside a module) |
 | `Makefile` | `CFLAGS := -Wall -ansi -pedantic`; `SRC` includes `avrasm.c` |
 | `tests/run_tests.sh` | Z80 functional suite (run via `make check`) |
 
@@ -81,6 +82,7 @@ Exit status: `0` success, `1` source errors, `2` command-line/environment failur
 - `avr-gas` has no `low()`/`high()` operator → `LXI rp,symbol` loads a 16-bit address via a literal pool (`.word symbol`) and two `LDS` instructions; `+disp` is preserved, `H` radix suffix is stripped.
 - Symbol names in pool entries are resolved through `z80_ref()` so the `AVRRT_` module prefix is applied (`VAL` → `AVRRT_VAL`).
 - PUBLIC procedure labels are emitted with `.global` so `CALL P0034` from any module matches the `P0034:` definition in avrrt.o.
+- `$INCLUDE (avrrt.inc)` brings the helpers into the same compilation unit (no `PUBLIC`, no module wrapper needed). Place `$INCLUDE` in column 1 inside the module body: `name: DO; $INCLUDE (avrrt.inc) ... END name;`.
 
 ## Contributing
 
