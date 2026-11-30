@@ -23,7 +23,7 @@
  ****************************************************************************/
 
 
-// vim:ts=4:shiftwidth=4:expandtab:
+/* vim:ts=4:shiftwidth=4:expandtab:*/
 #include <ctype.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -56,13 +56,13 @@
 
 #include "plm.h"
 
-#define RANDOM_ACCESS   4       // additional access mode
+#define RANDOM_ACCESS   4       /* additional access mode*/
 
 typedef struct {
-    byte        deviceId; // 23 for the :CI: console, 0 for plain files
-    byte        modes;    // supported modes READ_MODE, WRITE_MODE, UPDATE_MODE and RANDOM_ACCESS
+    byte        deviceId; /* 23 for the :CI: console, 0 for plain files*/
+    byte        modes;    /* supported modes READ_MODE, WRITE_MODE, UPDATE_MODE and RANDOM_ACCESS*/
     byte        name[_MAX_PATH];
-    byte        altName[_MAX_PATH]; // other place to look when reading (Unix)
+    byte        altName[_MAX_PATH]; /* other place to look when reading (Unix)*/
 } osfile_t;
 
 #define STDIN   0
@@ -70,9 +70,9 @@ typedef struct {
 
 #define CO_DEV  0
 #define CI_DEV  1
-#define BB_DEV  2               // always provide BB it is harmless and simplifies things
+#define BB_DEV  2               /* always provide BB it is harmless and simplifies things*/
 
-#define AFTSIZE 20              // more files than usually available to ISIS
+#define AFTSIZE 20              /* more files than usually available to ISIS*/
 
 /*
    Text files (the console and the listing file) are written with <LF> line
@@ -90,9 +90,9 @@ static int textOut(const char *name);
 static struct {
     int fd;
     int mode;
-    byte text;                  // <CR><LF> -> <LF> translation needed
-    byte pendCR;                // a <CR> is waiting for the byte after it
-} aft[AFTSIZE] = { { 1 , WRITE_MODE, TEXT_CONSOLE, 0 }, {0, READ_MODE, 0, 0}, {0, UPDATE_MODE, 0, 0} };      // CO, CI, BB
+    byte text;                  /* <CR><LF> -> <LF> translation needed*/
+    byte pendCR;                /* a <CR> is waiting for the byte after it*/
+} aft[AFTSIZE] = { { 1 , WRITE_MODE, TEXT_CONSOLE, 0 }, {0, READ_MODE, 0, 0}, {0, UPDATE_MODE, 0, 0} };      /* CO, CI, BB*/
 
 /* Directory that plain Unix paths are looked up in when the file name itself
    carries no directory (see above). */
@@ -104,7 +104,7 @@ static char srcBase[NAME_SLOT + 4];    /* the source file name itself, to tell t
 
 static char _commandLine[MAXLL + 1];
 static char *_commandLinePtr;
-word ovl = 255;   // current ovl
+word ovl = 255;   /* current ovl*/
 
 int errorLevel;
 
@@ -191,10 +191,10 @@ static word MapFile(osfile_t *osfileP, const char *path)
             memcpy(dir, clean, len);
             dir[len] = 0;
         }
-        snprintf(base, sizeof base, "%s", slash + 1);
+        sprintf(base, "%s", slash + 1);
     } else {
         dir[0] = 0;
-        snprintf(base, sizeof base, "%s", clean);
+        sprintf(base, "%s", clean);
     }
     if (base[0] == 0)
         return ERROR_BADFILENAME;
@@ -206,11 +206,11 @@ static word MapFile(osfile_t *osfileP, const char *path)
         char useDir[ISIS_PATH_LEN];
 
         if (dir[0] == '/')
-            snprintf(useDir, sizeof useDir, "%s", dir);
+            sprintf(useDir, "%s", dir);
         else if (dir[0] == 0 && srcDirSet)
-            snprintf(useDir, sizeof useDir, "%s", srcDir);
+            sprintf(useDir, "%s", srcDir);
         else
-            snprintf(useDir, sizeof useDir, "%s", dir);
+            sprintf(useDir, "%s", dir);
         osfileP->name[0] = 0;
         if (addPart((char *)osfileP->name, sizeof osfileP->name, useDir) != 0 ||
             addPart((char *)osfileP->name, sizeof osfileP->name, base) != 0)
@@ -242,8 +242,7 @@ static word MapFile(osfile_t *osfileP, const char *path)
                 addPart(alt, sizeof alt, base) != 0)
                 alt[0] = 0;
             if (alt[0] != 0 && strcmp(alt, (char *)osfileP->name) != 0)
-                snprintf((char *)osfileP->altName, sizeof osfileP->altName,
-                         "%s", alt);
+                sprintf((char *)osfileP->altName, "%s", alt);
         }
     }
     return ERROR_SUCCESS;
@@ -254,8 +253,8 @@ static word MapFile(osfile_t *osfileP, const char *path)
 void SetSrcDir(const char *dir, const char *name)
 {
     srcDirSet = true;
-    snprintf(srcDir, sizeof srcDir, "%s", dir);
-    snprintf(srcBase, sizeof srcBase, "%s", name);
+    sprintf(srcDir, "%s", dir);
+    sprintf(srcBase, "%s", name);
 }
 
 #ifndef _WIN32
@@ -342,7 +341,7 @@ int main(int argc, char **argv)
 
     len = strlen(_commandLine);
 
-    for (i = 1; i < argc && len + strlen(argv[i]) + 1 < MAXLL - 2; i++) {       // add args if room
+    for (i = 1; i < argc && len + strlen(argv[i]) + 1 < MAXLL - 2; i++) {       /* add args if room*/
             len += strlen(argv[i]) + 1;
             strcat(_commandLine, " ");
             strcat(_commandLine, argv[i]);
@@ -355,7 +354,7 @@ int main(int argc, char **argv)
     initMem();
     ovl = 255;
     #ifdef _DEBUG
-        symMode = 1;        // standard sym_t
+        symMode = 1;        /* standard sym_t*/
         infoMode = 0;
     #endif
     errorLevel = 0;
@@ -401,7 +400,7 @@ int main(int argc, char **argv)
                 run = 0;
                 break;
         }
-        // dumpAllInfo();
+        /* dumpAllInfo();*/
     }
     return errorLevel;
 }
@@ -446,10 +445,10 @@ void Close(word conn, wpointer statusP)
     if ((*statusP = ChkMode(conn, 0)) != ERROR_SUCCESS)
         return;
 
-    if (conn <= BB_DEV)                                 // ingore requests to close CO, CI or BB
+    if (conn <= BB_DEV)                                 /* ingore requests to close CO, CI or BB*/
         return;
 
-    if (aft[conn].pendCR) {             // flush the <CR> of a trailing <CR><LF>
+    if (aft[conn].pendCR) {             /* flush the <CR> of a trailing <CR><LF>*/
         (void)!write(aft[conn].fd, "\r", 1);
         aft[conn].pendCR = 0;
     }
@@ -523,7 +522,7 @@ static const char *error_strings[] =
 
 void Error(word ErrorNum)
 {
-//    if (ErrorNum >= 0 && ErrorNum < MAXERROR)
+/*    if (ErrorNum >= 0 && ErrorNum < MAXERROR)*/
     if (ErrorNum < MAXERROR)
         fprintf(stderr, "%s.\n", error_strings[ErrorNum]);
     else
@@ -560,17 +559,17 @@ static int openRead(const char *name, int mode, int perm)
             return -1;
         memcpy(dir, name, len);
         dir[len] = 0;
-        snprintf(base, sizeof base, "%s", slash + 1);
+        sprintf(base, "%s", slash + 1);
     } else {
         dir[0] = 0;
-        snprintf(base, sizeof base, "%s", name);
+        sprintf(base, "%s", name);
     }
 
     for (i = 0; i < 2; i++) {
         if (i == 0)
-            snprintf(cand, sizeof cand, "%s", base);
+            sprintf(cand, "%s", base);
         else if (strchr(base, '.') == NULL)
-            snprintf(cand, sizeof cand, "%s.plm", base);   /* source files are normally .plm */
+            sprintf(cand, "%s.plm", base);   /* source files are normally .plm */
         else
             break;
 
@@ -594,7 +593,7 @@ void Open(wpointer connP, pointer pathP, word access, word echo, wpointer status
     osfile_t osfile;
     int handle;
 
-    *connP = -1;                // unused conn
+    *connP = -1;                /* unused conn*/
     if ((*statusP = MapFile(&osfile, (const char *)pathP)) != ERROR_SUCCESS)
         return;
 
@@ -612,17 +611,17 @@ void Open(wpointer connP, pointer pathP, word access, word echo, wpointer status
         return;
     }
 
-    if (osfile.deviceId == 23) { // CI, the console behind the command tail
+    if (osfile.deviceId == 23) { /* CI, the console behind the command tail*/
         *connP = CI_DEV;
         return;
     }
-    else if (osfile.deviceId == 24) { // CO, standard output (listing)
+    else if (osfile.deviceId == 24) { /* CO, standard output (listing)*/
         aft[CO_DEV].mode = access;
         *connP = CO_DEV;
         return;
     }
 
-    // allocate a handle
+    /* allocate a handle*/
     for (handle = 2; handle < AFTSIZE; handle++)
         if (aft[handle ].mode == 0)
             break;
@@ -679,7 +678,7 @@ char *ReadLine(char *buf)
         else
             trunc = true;
     }
-    if (c == '\r' && (c = getchar()) != '\n')           // pick up \r\n else singleton \r
+    if (c == '\r' && (c = getchar()) != '\n')           /* pick up \r\n else singleton \r*/
         ungetc(c, stdin);
     strcpy(buf + i, "\r\n");
     if (trunc)
