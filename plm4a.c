@@ -25,7 +25,7 @@
 
 #include "plm.h"
 
-byte b42A8[] = {    // was also b4789 in plm3a.c
+byte b42A8[] = {    /* was also b4789 in plm3a.c*/
     2, 2, 3, 4, 3, 4, 2, 2,
     3, 4, 2, 3, 2, 3, 3, 3,
     3, 2, 2, 3, 4, 2, 3, 2,
@@ -34,7 +34,7 @@ byte b42A8[] = {    // was also b4789 in plm3a.c
     2, 1, 2, 2, 3, 4};
 
 
-byte b42D6[] = {        // was also b47B7 in plm3a.c minus duplicate of b4304 entries
+byte b42D6[] = {        /* was also b47B7 in plm3a.c minus duplicate of b4304 entries*/
       0,  2,  4,  7,0xB,0xE,0x12,0x14,
     0x16,0x19,0x1D,0x1F,0x22,0x24,0x27,0x2A,
     0x2D,0x30,0x32,0x34,0x37,0x3B,0x3D,0x40,
@@ -60,6 +60,8 @@ byte b4602[] = {
     0xA6,0xA6,0xA6,0xA6,0xA6,0xA6,0xA6,0xA6,
     0xA6};
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Woverlength-strings"
 byte opcodes[] =
     "\x3SUB" "\x3SBB" "\x3RLC" "\x3RRC"
     "\x3RAL" "\x3RAR" "\x3Shl" "\x3Shr"
@@ -351,6 +353,7 @@ byte b4A78[] = {
 /* 05DF */ "\xDA" "\tJC\t" "\x82\x80"
 /* 05E6 */ "\x2C" "\tINR\tL" "\x80"
 /* 05EE */ "\xC3" "\tJMP\t" "\x87\x7\x80"};
+#pragma GCC diagnostic pop
 
 word w506F[] = {
 /*  A4-1 */ 0x44c,
