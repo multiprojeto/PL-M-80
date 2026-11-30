@@ -25,20 +25,20 @@
 
 #include "plm.h"
 
-static byte opParamsCnt; // lifted to file scope
+static byte opParamsCnt; /* lifted to file scope*/
 
 /*
-  разбор одного параметра опкода T2
-    parNo  - номер параметра
-    parPtr - указатель на значение параметра
-  подменяет относительные номера параметров, на абсолютные.
-  например:
-  34-й опкод: T2_NUMBER
-  35-й опкод: T2_IDENTIFIER
-  36-й опкод: T2_COLONEQUALS, 1, 2
-  получаем:
+  ├а┬а┬з┬б┬о├а ┬о┬д┬н┬о┬г┬о ┬п┬а├а┬а┬м┬е├в├а┬а ┬о┬п┬к┬о┬д┬а T2
+    parNo  - ┬н┬о┬м┬е├а ┬п┬а├а┬а┬м┬е├в├а┬а
+    parPtr - ├г┬к┬а┬з┬а├в┬е┬л├м ┬н┬а ┬з┬н┬а├з┬е┬н┬и┬е ┬п┬а├а┬а┬м┬е├в├а┬а
+  ┬п┬о┬д┬м┬е┬н├п┬е├в ┬о├в┬н┬о├б┬и├в┬е┬л├м┬н├л┬е ┬н┬о┬м┬е├а┬а ┬п┬а├а┬а┬м┬е├в├а┬о┬в, ┬н┬а ┬а┬б├б┬о┬л├о├в┬н├л┬е.
+  ┬н┬а┬п├а┬и┬м┬е├а:
+  34-┬й ┬о┬п┬к┬о┬д: T2_NUMBER
+  35-┬й ┬о┬п┬к┬о┬д: T2_IDENTIFIER
+  36-┬й ┬о┬п┬к┬о┬д: T2_COLONEQUALS, 1, 2
+  ┬п┬о┬л├г├з┬а┬е┬м:
     T2_COLONEQUALS, 35, 34
-    то есть присвоить идентификатору (35) значение числа (34)
+    ├в┬о ┬е├б├в├м ┬п├а┬и├б┬в┬о┬и├в├м ┬и┬д┬е┬н├в┬и├д┬и┬к┬а├в┬о├а├г (35) ┬з┬н┬а├з┬е┬н┬и┬е ├з┬и├б┬л┬а (34)
 */
 static void parseCodeParam(byte parNo, wpointer parPtr)
 {
@@ -73,7 +73,7 @@ static void Sub_68E8()
     opParamsCnt = curOpFlags & 3;
     if ((curOpFlags & 4) != 0)
     {
-        // T2_JMPFALSE
+        /* T2_JMPFALSE*/
         tx2op2[1] = tx2op1[tx2qp];
         tx2op1[tx2qp] = 1;
     } else
@@ -112,21 +112,21 @@ static void m2p1_CorrectIdnOrNum()
             tx2Aux2b[tx2qp] = 4;
         curInfoP = tx2op1[tx2qp];
         tx2op2[tx2qp] = GetLinkVal();
-        // получаем размерность идентификатора: 0 - 8 bit, 1 - 16 bit, 2 - 32 bit
+        /* ┬п┬о┬л├г├з┬а┬е┬м ├а┬а┬з┬м┬е├а┬н┬о├б├в├м ┬и┬д┬е┬н├в┬и├д┬и┬к┬а├в┬о├а┬а: 0 - 8 bit, 1 - 16 bit, 2 - 32 bit*/
         tx2Aux1b[tx2qp] = aux1IdnType[GetType()];
     } else if (curOp <= T2_BIGNUMBER)
     {
-        // T2_NUMBER || T2_BIGNUMBER
+        /* T2_NUMBER || T2_BIGNUMBER*/
         tx2op2[tx2qp] = tx2op1[tx2qp];
         tx2Aux2b[tx2qp] = 8;
         tx2op1[tx2qp] = 0;
         if (curOp == T2_BIGNUMBER)
         {
-            // переводим в NUMBER
-            tx2Aux1b[tx2qp] = 1;        // выставляем флаг 16-битного числа
+            /* ┬п┬е├а┬е┬в┬о┬д┬и┬м ┬в NUMBER*/
+            tx2Aux1b[tx2qp] = 1;        /* ┬в├л├б├в┬а┬в┬л├п┬е┬м ├д┬л┬а┬г 16-┬б┬и├в┬н┬о┬г┬о ├з┬и├б┬л┬а*/
             tx2opc[tx2qp] = T2_NUMBER;
         } else
-            tx2Aux1b[tx2qp] = 0;        // иначе число 8-ми битное
+            tx2Aux1b[tx2qp] = 0;        /* ┬и┬н┬а├з┬е ├з┬и├б┬л┬о 8-┬м┬и ┬б┬и├в┬н┬о┬е*/
     } else {
         tx2Aux1b[tx2qp] = 0;
         tx2op2[tx2qp] = 0;
@@ -144,7 +144,7 @@ void m2_Parse1()
         else if ((curOpFlags & 0xc0) == 0x40)
         {
             /*
-              это идентификатор или число-константа
+              ├н├в┬о ┬и┬д┬е┬н├в┬и├д┬и┬к┬а├в┬о├а ┬и┬л┬и ├з┬и├б┬л┬о-┬к┬о┬н├б├в┬а┬н├в┬а
             */
             m2p1_CorrectIdnOrNum();
         }
