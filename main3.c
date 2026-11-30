@@ -137,7 +137,7 @@ static void Sub_4105()
 
 
 /*
-  ¯®¤£àã§ª  á¨¬¢®«ì­ëå ¨¬ñ­ ¨§ ä ©« 
+  Â¯Â®Â¤Â£Ã Ã£Â§ÂªÂ  Ã¡Â¨Â¬Â¢Â®Â«Ã¬Â­Ã«Ã¥ Â¨Â¬Ã±Â­ Â¨Â§ Ã¤Â Â©Â«Â 
 */
 static void LoadNMS()
 {
@@ -152,10 +152,10 @@ static void LoadNMS()
         Fread(&nmsFile, &i, 1);
     }
     /*
-      ª®àà¥ªâ¨àã¥¬ ­¨¦­îî £à ­¨æã ¯ ¬ïâ¨
+      ÂªÂ®Ã Ã Â¥ÂªÃ¢Â¨Ã Ã£Â¥Â¬ Â­Â¨Â¦Â­Ã®Ã® Â£Ã Â Â­Â¨Ã¦Ã£ Â¯Â Â¬Ã¯Ã¢Â¨
     */
     botSymbol = curSymbolP + 4;
-    // botMem = botSymbol;
+    /* botMem = botSymbol;*/
 }
 
 
@@ -333,7 +333,7 @@ word Start3()
         csegSize = w7197;
         LoadNMS();
         #ifdef _DEBUG
-            symMode = 2;    // now info points to pstr symbols
+            symMode = 2;    /* now info points to pstr symbols*/
         #endif
     }
     if (OBJECT)
@@ -348,7 +348,7 @@ word Start3()
     Z80_DataWalk();
     Sub_4746();
     if (b7199)
-        return 4; // Chain(overlay[4]);
+        return 4; /* Chain(overlay[4]);*/
 
     CloseF(&tx1File);
     #ifdef _DEBUG
@@ -356,7 +356,7 @@ word Start3()
     #endif
     DeletF(&tx1File);
     if (IXREF)
-        return 5; // Chain(overlay[5]);
+        return 5; /* Chain(overlay[5]);*/
 
-    return 254;   // § ¢¥àè ¥¬ ¯à®£à ¬¬ã
+    return 254;   /* Â§Â Â¢Â¥Ã Ã¨Â Â¥Â¬ Â¯Ã Â®Â£Ã Â Â¬Â¬Ã£*/
 }
