@@ -53,8 +53,8 @@ Exit status: `0` success, `1` source errors, `2` command-line/environment failur
 |------|--------|
 | AVR codegen backend (`avrasm.c`) | Complete — emits avr-gas `.text`/`.data`/`.bss` |
 | Calling convention | X(operand1=r27:r26), Y(operand2/result=r29:r28), result in Y |
-| Helper labels `@Pnnn` | Inline bodies suppressed; `CALL P0029/P0030/P0034` resolve to avrrt.o |
-| Runtime library | `avrrt.plm` — P0029 divide, P0030 modulo, P0034 multiply (written in PL/M) |
+| Helper labels `@Pnnn` | Inline bodies suppressed; `CALL P0029/P0030/P0034/P0095/P0098/P0101` resolve to avrrt.o; MIN/MAX are named procedures |
+| Runtime library | `avrrt.plm` — P0029 divide, P0030 modulo, P0034 multiply, P0095 subtract, P0098 compare, P0101 test-not-zero, MIN, MAX (written in PL/M) |
 | Literal pool for `LXI rp,symbol` | `.word` entries + `LDS` pairs (avr-gas has no `low()/high()`) |
 | MCU control | `MCU()`; default `atmega328p` |
 | Link | `-nostartfiles -Wl,-e,ASM_START` (freestanding, no crt) |
@@ -71,13 +71,9 @@ Exit status: `0` success, `1` source errors, `2` command-line/environment failur
 | `asmdef.c` / `asmdef.h` | Shared symbol table: `z80_ref()` (name resolution + `AVRRT_` prefixing), `z80_find_code()`, `zent_t` |
 | `z80asm.c` / `z80asm.h` | Z80 backend (unchanged default target) |
 | `avrasm.c` / `avrasm.h` | **AVR backend** (new): `AVR_Code`, `AVR_Label`, `AVR_End`, literal pool, `LXI`→`LDS` |
-| `avrrt.plm` | AVR runtime library in PL/M source (P0029/P0030/P0034) |
+| `avrrt.plm` | AVR runtime library in PL/M source (P0029 divide, P0030 modulo, P0034 multiply, P0095 subtract, P0098 compare, P0101 test-not-zero, MIN, MAX) |
 | `Makefile` | `CFLAGS := -Wall -ansi -pedantic`; `SRC` includes `avrasm.c` |
 | `tests/run_tests.sh` | Z80 functional suite (run via `make check`) |
-
-## Language reference
-
-`LANG.md` — PL/M-80 Language Summary (translated from `/tmp/index.html`, the archived PL/M-80 reference). It is the implementation source for the language subset the compiler targets: character set, identifiers, reserved words, data types, constants, expressions and operator precedence, executable statements, declarations, built-in procedures, and pre-defined variables. Consult it before adding or changing codegen for any PL/M construct.
 
 ## AVR codegen notes
 
