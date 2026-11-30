@@ -28,7 +28,7 @@
 word rValue;
 bool use8bit;
 
-// <restricted primary>
+/* <restricted primary>*/
 static void RestrictedPrimary()
 {
     if (MatchTx1Item(L_NUMBER))
@@ -39,10 +39,10 @@ static void RestrictedPrimary()
         WrTx2ExtError(151); /* INVALID OPERAND IN RESTRICTED Expression */
         rValue = 0;
     }
-    use8bit = use8bit && (High(rValue) == 0);   // if > 255 then switch off any 8 bit mode
+    use8bit = use8bit && (High(rValue) == 0);   /* if > 255 then switch off any 8 bit mode*/
 }
 
-// <restricted secondary>
+/* <restricted secondary>*/
 static void RestrictedSecondary()
 {
     if (MatchTx1Item(L_MINUSSIGN)) {
@@ -55,21 +55,21 @@ static void RestrictedSecondary()
         RestrictedPrimary();
 }
 
-//  <restricted sum>
+/*  <restricted sum>*/
 static void RestrictedSum()
 {
     word p;
 
-    RestrictedSecondary();  // get number
+    RestrictedSecondary();  /* get number*/
     p = rValue;
     while (1) {
-        if (MatchTx1Item(L_PLUSSIGN)) {     // + number
+        if (MatchTx1Item(L_PLUSSIGN)) {     /* + number*/
             RestrictedSecondary();
             if (use8bit)
                 p = (p + rValue) & 0xff;
             else
                 p += rValue;
-        } else if (MatchTx1Item(L_MINUSSIGN)) { // - number
+        } else if (MatchTx1Item(L_MINUSSIGN)) { /* - number*/
             RestrictedSecondary();
             if (use8bit)
                 p = (p - rValue) & 0xff;
@@ -99,59 +99,59 @@ static void GetRestrictedVar()
         return;
     }
     ChkIdentifier();
-    var.infoOffset = curInfoP;   // record the var info
-    if (GetType() == BUILTIN_T) {   // can't take the address of a builtin!!
+    var.infoOffset = curInfoP;   /* record the var info*/
+    if (GetType() == BUILTIN_T) {   /* can't take the address of a builtin!!*/
         WrTx2Error(ERR123);    /* INVALID DOT OPERAND, BUILT-IN PROCEDURE ILLEGAL */
         RecoverRPOrEndExpr();
         return;
     }
-    if (MatchTx1Item(L_LPAREN)) {   // is indexed
+    if (MatchTx1Item(L_LPAREN)) {   /* is indexed*/
         GetRestrictedArrayIndex();
         var.arrayIndex = rValue;
     }
-    if (MatchTx1Item(L_PERIOD))     // a struct ref
+    if (MatchTx1Item(L_PERIOD))     /* a struct ref*/
     {
-        curInfoP = var.infoOffset;  // recover the base  info
-        if (GetType() != STRUCT_T) {    // not on a stuct
+        curInfoP = var.infoOffset;  /* recover the base  info*/
+        if (GetType() != STRUCT_T) {    /* not on a stuct*/
             WrTx2ExtError(ERR148); /* INVALID QUALIFICATION IN RESTRICTED REFERENCE */
             RecoverRPOrEndExpr();
             return;
         }
-        if (NotMatchTx1Item(L_IDENTIFIER)) {       // no identifier after the .
+        if (NotMatchTx1Item(L_IDENTIFIER)) {       /* no identifier after the .*/
             WrTx2Error(ERR147);    /* MISSING IDENTIFIER FOLLOWING DOT OPERATOR */
-            var.infoOffset = var.infoOffset - botInfo;  // normalise to offset
+            var.infoOffset = var.infoOffset - botInfo;  /* normalise to offset*/
             return;
         }
         ChkStructureMember();
         var.infoOffset = curInfoP;
-        if (MatchTx1Item(L_LPAREN)) {   // its a member array element reference
+        if (MatchTx1Item(L_LPAREN)) {   /* its a member array element reference*/
             GetRestrictedArrayIndex();
-            var.nestedArrayIndex = rValue;  // value of member array index
+            var.nestedArrayIndex = rValue;  /* value of member array index*/
         }
     }
-    var.infoOffset = var.infoOffset - botInfo;  // normalise to offset
+    var.infoOffset = var.infoOffset - botInfo;  /* normalise to offset*/
 }
 
 void RestrictedExpression()
 {
     var.infoOffset = var.arrayIndex = var.nestedArrayIndex = var.val = 0;
-    if (MatchTx1Item(L_PERIOD)) {       // <restricted reference> := .<identifier> [<restricted subscript>] [.<identifier> [<restricted subscript>]]
+    if (MatchTx1Item(L_PERIOD)) {       /* <restricted reference> := .<identifier> [<restricted subscript>] [.<identifier> [<restricted subscript>]]*/
         GetRestrictedVar();
-        if (MatchTx1Item(L_PLUSSIGN))   // [<restricted adding operator>]
+        if (MatchTx1Item(L_PLUSSIGN))   /* [<restricted adding operator>]*/
             ;
-        else if (MatchTx1Item(L_MINUSSIGN)) // let RestrictedSum handle -
+        else if (MatchTx1Item(L_MINUSSIGN)) /* let RestrictedSum handle -*/
             SetRegetTx1Item();
         else
-            return;                     // no so all done
-        use8bit = false;                // operations will be 16 bit
-        RestrictedSum();                // get sum
+            return;                     /* no so all done*/
+        use8bit = false;                /* operations will be 16 bit*/
+        RestrictedSum();                /* get sum*/
         var.val = rValue;
     }
-    else if (MatchTx1Item(L_RPAREN))    // <restricted reference> := <restricted sum>
+    else if (MatchTx1Item(L_RPAREN))    /* <restricted reference> := <restricted sum>*/
         SetRegetTx1Item();
     else {
-        use8bit = true;                 // assume 8 bit
-        RestrictedSum();                // get sum
+        use8bit = true;                 /* assume 8 bit*/
+        RestrictedSum();                /* get sum*/
         var.val = rValue;
     }
 }
@@ -162,27 +162,27 @@ word InitialValueList(offset_t infoOffset)
 
     p = 0;
     WrAtFileByte(ATI_DHDR);
-    WrAtFileWord(infoOffset - botInfo);     // normalise
+    WrAtFileWord(infoOffset - botInfo);     /* normalise*/
     WrAtFileWord(curStmtNum);
     while (1) {
-        if (MatchTx1Item(L_STRING)) {       // string initialisation
+        if (MatchTx1Item(L_STRING)) {       /* string initialisation*/
             WrAtFileByte(ATI_STRING);
-            WrAtFileWord(tx1Item.dataw[0]); // write length
-            WrAtFile((pointer)&tx1Item.dataw[1], tx1Item.dataw[0]); // and the string
+            WrAtFileWord(tx1Item.dataw[0]); /* write length*/
+            WrAtFile((pointer)&tx1Item.dataw[1], tx1Item.dataw[0]); /* and the string*/
             curInfoP = infoOffset;
-            if (GetType() == ADDRESS_T)     // count items written (scaled by 2 if address)
+            if (GetType() == ADDRESS_T)     /* count items written (scaled by 2 if address)*/
                 p += (tx1Item.dataw[0] + 1) / 2;
             else
                 p += tx1Item.dataw[0];
         } else {
-            RestrictedExpression();         // get the restricted Expression
+            RestrictedExpression();         /* get the restricted Expression*/
             WrAtFileByte(ATI_DATA);
-            WrAtFile((pointer)&var, sizeof(var));   // and write the info
+            WrAtFile((pointer)&var, sizeof(var));   /* and write the info*/
             p++;
         }
-        if (NotMatchTx1Item(L_COMMA))       // keep going if comma
+        if (NotMatchTx1Item(L_COMMA))       /* keep going if comma*/
             break;
-        else if (MatchTx1Item(L_RPAREN)) {  // ) with no preceeding data
+        else if (MatchTx1Item(L_RPAREN)) {  /* ) with no preceeding data*/
             WrTx2Error(151);    /* INVALID OPERAND IN RESTRICTED Expression */
             SetRegetTx1Item();
             break;
@@ -191,7 +191,7 @@ word InitialValueList(offset_t infoOffset)
     WrAtFileByte(ATI_END);
     ExpectRParen(152);  /* MISSING ') ' AFTER CONSTANT LIST */
     curInfoP = infoOffset;;
-    return p;                               // items read i.e. dimension
+    return p;                               /* items read i.e. dimension*/
 }
 
 void ResetStacks()
@@ -298,22 +298,22 @@ void ExprMakeNode(byte icode, byte argCnt)
     word w;
     byte i, j;
 
-    w = stSP + 1;               // note base of where args will be on stmt stack
+    w = stSP + 1;               /* note base of where args will be on stmt stack*/
 
     if (exSP < argCnt)
         FatalError(ERR163);    /* COMPILER ERROR: GENERATION FAILURE  */
     j = exSP - argCnt + 1;
     i = argCnt;
-    while (i != 0) {            // push the arg information to the stmt statck
+    while (i != 0) {            /* push the arg information to the stmt statck*/
         StmtPush3(ex1Stack[j], ex2Stack[j], ex3Stack[j]);
         i = i - 1;
         j = j + 1;
     }
 
-    exSP -= argCnt;             // remove from expr stack
-    if (argCnt == 0)            // no args so reset base
+    exSP -= argCnt;             /* remove from expr stack*/
+    if (argCnt == 0)            /* no args so reset base*/
         w = 0;
-    ExprPush3(icode, argCnt, w);    // replace with new expr item
+    ExprPush3(icode, argCnt, w);    /* replace with new expr item*/
 }
 
 void AcceptOpAndArgs()
@@ -333,26 +333,26 @@ static void PushIdentifier()
 {
     word p;
 
-    if (TestInfoFlag(F_MEMBER)) {           // if member create I_MEMBER node
+    if (TestInfoFlag(F_MEMBER)) {           /* if member create I_MEMBER node*/
         p = curInfoP;
         curInfoP = GetParentOffset();
-        ExprPush2(I_IDENTIFIER, curInfoP);  // struct info
-        ExprPush2(I_IDENTIFIER, p);         // member info
-        ExprMakeNode(I_MEMBER, 2);          // new node
+        ExprPush2(I_IDENTIFIER, curInfoP);  /* struct info*/
+        ExprPush2(I_IDENTIFIER, p);         /* member info*/
+        ExprMakeNode(I_MEMBER, 2);          /* new node*/
     }
     else
-        ExprPush2(I_IDENTIFIER, curInfoP);  // simple identifier node
+        ExprPush2(I_IDENTIFIER, curInfoP);  /* simple identifier node*/
 }
 
 void FixupBased(offset_t arg1w)
 {
-    curInfoP = arg1w;                       // var info
-    if (TestInfoFlag(F_BASED)) {            // is it based?
-        curInfoP = GetBaseOffset();         // get the info of the base
-        PushIdentifier();                   // save it
+    curInfoP = arg1w;                       /* var info*/
+    if (TestInfoFlag(F_BASED)) {            /* is it based?*/
+        curInfoP = GetBaseOffset();         /* get the info of the base*/
+        PushIdentifier();                   /* save it*/
         curInfoP = arg1w;
-        SwapOperandStack();                 // swap var and base on stack
-        ExprMakeNode(I_BASED, 2);           // create a based node
+        SwapOperandStack();                 /* swap var and base on stack*/
+        ExprMakeNode(I_BASED, 2);           /* create a based node*/
     }
 }
 
@@ -572,14 +572,14 @@ void ConstantList()
     offset_t p;
     word q;
 
-    p = curSymbolP;                 // save current symbol
-    curSymbolP = 0;                 // no symbol
-    CreateInfo(256, BYTE_T);        // create an info block to hold the list
-    SetInfoFlag(F_DATA);            // mark as data
-    curSymbolP = p;                 // restore symbol
-    ExprPush2(I_IDENTIFIER, curInfoP);  // push the identifier
-    SetInfoFlag(F_ARRAY);               // set as a byte array with * dim
+    p = curSymbolP;                 /* save current symbol*/
+    curSymbolP = 0;                 /* no symbol*/
+    CreateInfo(256, BYTE_T);        /* create an info block to hold the list*/
+    SetInfoFlag(F_DATA);            /* mark as data*/
+    curSymbolP = p;                 /* restore symbol*/
+    ExprPush2(I_IDENTIFIER, curInfoP);  /* push the identifier*/
+    SetInfoFlag(F_ARRAY);               /* set as a byte array with * dim*/
     SetInfoFlag(F_STARDIM);
-    q = InitialValueList(curInfoP); // get the list
-    SetDimension(q);                // and record number of bytes
+    q = InitialValueList(curInfoP); /* get the list*/
+    SetDimension(q);                /* and record number of bytes*/
 }
