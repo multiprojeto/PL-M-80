@@ -40,7 +40,7 @@ static void cfPutXCHG()
 }
 
 /*
-  ®â¯à ¢«ï¥â ¢ ¡ãä¥à ª®¤ CF_XTHL
+  Â®Ã¢Â¯Ã Â Â¢Â«Ã¯Â¥Ã¢ Â¢ Â¡Ã£Ã¤Â¥Ã  ÂªÂ®Â¤ CF_XTHL
 */
 static void cfPutXTHL()
 {
@@ -391,7 +391,7 @@ static void Sub_8698(byte arg1b, byte arg2b)
         case 1: nParam = 0; break;
         case 2: nParam = 1; break;
         case 3:
-            /* § ¢¥àè¥­¨¥ CF_PUSH (¤«ï ¢à¥¬¥­­®£® á®åà ­¥­¨ï à¥§ã«ìâ â ) */
+            /* Â§Â Â¢Â¥Ã Ã¨Â¥Â­Â¨Â¥ CF_PUSH (Â¤Â«Ã¯ Â¢Ã Â¥Â¬Â¥Â­Â­Â®Â£Â® Ã¡Â®Ã¥Ã Â Â­Â¥Â­Â¨Ã¯ Ã Â¥Â§Ã£Â«Ã¬Ã¢Â Ã¢Â ) */
             cfCmdBuf[cfCmdBufPos] = 0xA;
             cfCmdBuf[cfCmdBufPos + 1] = parInStack;
             cfCmdBufPos = cfCmdBufPos + 3;
@@ -418,7 +418,7 @@ static void Sub_8698(byte arg1b, byte arg2b)
                 cfCmdBufPos = cfCmdBufPos + 2;
             } else
                 /* CF_CALLVAR */
-                Sub_61E0((byte)tx2op3[tx2qp]); /* tx2op3[] - ­®¬¥à ®¯ª®¤  */
+                Sub_61E0((byte)tx2op3[tx2qp]); /* tx2op3[] - Â­Â®Â¬Â¥Ã  Â®Â¯ÂªÂ®Â¤Â  */
             return;
         default:
             fprintf(stderr, "out of bounds in Sub_8698 arg1b = %d\n", arg1b);
