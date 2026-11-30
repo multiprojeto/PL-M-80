@@ -274,7 +274,7 @@ void PrepXref()
     XrefDef2Head();
 }
 
-// file scope due to nested procedure lift;
+/* file scope due to nested procedure lift;*/
 static byte defnCol, addrCol, sizeCol, nameCol, attribCol, refContCol;
 
 
@@ -580,7 +580,7 @@ void PrintRefs()
 } /* PrintRefs() */
 
 
-// lifted
+/* lifted*/
 static void Sub_4EAA(pointer buf, word cnt)
 {
     Fwrite(&ixiFile, buf, cnt);
@@ -657,8 +657,8 @@ void Sub_4EC5()
 
 word Start5()
 {
-    // MEMORY = 0x6936;
-    // botMem = MEMORY + 0x100;
+    /* MEMORY = 0x6936;*/
+    /* botMem = MEMORY + 0x100;*/
     topSymbol = topSymbol + 4;
     if (PRINT)
     {
@@ -669,6 +669,6 @@ word Start5()
     if (PRINT)
         LstModuleInfo();
     DeletF(&xrfFile);
-    return 254;                 // �����蠥� �ணࠬ��
+    return 254;                 /* § ¢¥àè ¥¬ ¯à®£à ¬¬ã*/
 }
 
