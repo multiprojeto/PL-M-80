@@ -53,8 +53,8 @@ Exit status: `0` success, `1` source errors, `2` command-line/environment failur
 |------|--------|
 | AVR codegen backend (`avrasm.c`) | Complete — emits avr-gas `.text`/`.data`/`.bss` |
 | Calling convention | X(operand1=r27:r26), Y(operand2/result=r29:r28), result in Y |
-| Helper labels `@Pnnn` | Inline bodies suppressed; `CALL P0029/P0030/P0034/P0095/P0098/P0101` resolve to avrrt.o; MIN/MAX are named procedures |
-| Runtime library | `avrrt.plm` — P0029 divide, P0030 modulo, P0034 multiply, P0095 subtract, P0098 compare, P0101 test-not-zero, MIN, MAX (written in PL/M) |
+| Helper labels `@Pnnn` | Inline bodies suppressed; `CALL DIV16/MOD16/MUL16/SUB16/CMP16/NZ16` resolve to avrrt.o; MIN/MAX are named procedures |
+| Runtime library | `avrrt.plm` — DIV16 divide, MOD16 modulo, MUL16 multiply, SUB16 subtract, CMP16 compare, NZ16 test-not-zero, MIN, MAX (written in PL/M) |
 | Literal pool for `LXI rp,symbol` | `.word` entries + `LDS` pairs (avr-gas has no `low()/high()`) |
 | MCU control | `MCU()`; default `atmega328p` |
 | Link | `-nostartfiles -Wl,-e,ASM_START` (freestanding, no crt) |
@@ -71,7 +71,7 @@ Exit status: `0` success, `1` source errors, `2` command-line/environment failur
 | `asmdef.c` / `asmdef.h` | Shared symbol table: `z80_ref()` (name resolution + `AVRRT_` prefixing), `z80_find_code()`, `zent_t` |
 | `z80asm.c` / `z80asm.h` | Z80 backend (unchanged default target) |
 | `avrasm.c` / `avrasm.h` | **AVR backend** (new): `AVR_Code`, `AVR_Label`, `AVR_End`, literal pool, `LXI`→`LDS` |
-| `avrrt.plm` | AVR runtime library in PL/M source (P0029 divide, P0030 modulo, P0034 multiply, P0095 subtract, P0098 compare, P0101 test-not-zero, MIN, MAX) |
+| `avrrt.plm` | AVR runtime library in PL/M source (DIV16 divide, MOD16 modulo, MUL16 multiply, SUB16 subtract, CMP16 compare, NZ16 test-not-zero, MIN, MAX) |
 | `avrrt.inc` | `$INCLUDE`-compatible runtime library (no `PUBLIC` qualifier, no module wrapper; `$INCLUDE (avrrt.inc)` inside a module) |
 | `Makefile` | `CFLAGS := -Wall -ansi -pedantic`; `SRC` includes `avrasm.c` |
 | `tests/run_tests.sh` | Z80 functional suite (run via `make check`) |
@@ -81,7 +81,7 @@ Exit status: `0` success, `1` source errors, `2` command-line/environment failur
 - Compile under ISO C90 (`-ansi -pedantic`): no `//` comments, no `snprintf`/`vsnprintf`, no mixed declarations and code, no for-loop initial declarations. Use `sprintf` only.
 - `avr-gas` has no `low()`/`high()` operator → `LXI rp,symbol` loads a 16-bit address via a literal pool (`.word symbol`) and two `LDS` instructions; `+disp` is preserved, `H` radix suffix is stripped.
 - Symbol names in pool entries are resolved through `z80_ref()` so the `AVRRT_` module prefix is applied (`VAL` → `AVRRT_VAL`).
-- PUBLIC procedure labels are emitted with `.global` so `CALL P0034` from any module matches the `P0034:` definition in avrrt.o.
+- PUBLIC procedure labels are emitted with `.global` so `CALL MUL16` from any module matches the `MUL16:` definition in avrrt.o.
 - `$INCLUDE (avrrt.inc)` brings the helpers into the same compilation unit (no `PUBLIC`, no module wrapper needed). Place `$INCLUDE` in column 1 inside the module body: `name: DO; $INCLUDE (avrrt.inc) ... END name;`.
 
 ## Contributing
