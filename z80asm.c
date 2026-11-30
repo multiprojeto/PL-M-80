@@ -147,7 +147,7 @@ static void z80_putf(const char *fmt, ...)
     char tmp[256];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(tmp, sizeof tmp, fmt, ap);
+    vsprintf(tmp, fmt, ap);
     va_end(ap);
     z80_put(tmp);
 }
@@ -214,7 +214,7 @@ static void z80_sanname(const char *src, char *dst, size_t dstsz)
 {
     if (src[0] == '@') {
         if (strncmp(src, "@STACK$ORIGIN", 13) == 0) {
-            snprintf(dst, dstsz, "%s_STACK_ORIGIN", z80mod[0] ? z80mod : "STACK");
+            sprintf(dst, "%s_STACK_ORIGIN", z80mod[0] ? z80mod : "STACK");
             return;
         }
         if (src[1] == 'P') {
@@ -263,7 +263,7 @@ static void z80_sanname(const char *src, char *dst, size_t dstsz)
                     tmp[o++] = '_';
             }
             tmp[o] = 0;
-            snprintf(dst, dstsz, "%s", tmp);
+            sprintf(dst, "%s", tmp);
             return;
         }
     }
@@ -322,7 +322,7 @@ static zent_t *z80_ent_new(const char *raw)
     e = &zents[zentsN++];
     memset(e, 0, sizeof *e);
     e->raw = z80_strdup(raw ? raw : "");
-    snprintf(tmp, sizeof tmp, "%s", raw ? raw : "");
+    sprintf(tmp, "%s", raw ? raw : "");
     z80_trim_name(tmp);
     z80_sanname(tmp, san, sizeof san);
     e->san = z80_strdup(san);
@@ -341,17 +341,17 @@ static void z80_assign(zent_t *e)
     if (e->label || !e->san)
         return;
     if (e->pub || e->ext)
-        snprintf(base, sizeof base, "%s", e->san);
+        sprintf(base, "%s", e->san);
     else
-        snprintf(base, sizeof base, "%s_%s", z80mod[0] ? z80mod : "M", e->san);
+        sprintf(base, "%s_%s", z80mod[0] ? z80mod : "M", e->san);
     for (;;) {
         char cand[160];
         bool taken = false;
         size_t k;
         if (suffix == 1)
-            snprintf(cand, sizeof cand, "%s", base);
+            sprintf(cand, "%s", base);
         else
-            snprintf(cand, sizeof cand, "%s_%d", base, suffix);
+            sprintf(cand, "%s_%d", base, suffix);
         for (k = 0; k < zentsN; k++) {
             if (&zents[k] != e && zents[k].label &&
                 strcmp(zents[k].label, cand) == 0) {
@@ -475,15 +475,15 @@ static void z80_abs_text(word caddr, char *out, size_t outsz, bool *mark)
     char h[16];
     *mark = false;
     if (lab) {
-        snprintf(out, outsz, "%s", lab);
+        sprintf(out, "%s", lab);
         return;
     }
     if (na >= 0) {
         z80_hex(h, (word)na);
-        snprintf(out, outsz, "%s", h);
+        sprintf(out, "%s", h);
         return;
     }
-    snprintf(out, outsz, "@@@%04X@@@", (unsigned)caddr);
+    sprintf(out, "@@@%04X@@@", (unsigned)caddr);
     *mark = true;
 }
 
@@ -601,11 +601,11 @@ static size_t zatsN = 0, zatsC = 0;
 
 void Z80_AtPrescan(void)
 {
+    byte t;
     if (machineTarget == MACHINE_AVR) {
         AVR_AtPrescan();
         return;
     }
-    byte t;
     if (!z80active)
         return;
     Rewind(&atFile);
@@ -694,11 +694,11 @@ static bool z80_at_base(word varInfo, word *base)
 
 void Z80_DataVarBegin(word seg, word addr, bool emit, word infoNorm)
 {
+    offset_t saveInfo, saveSym;
     if (machineTarget == MACHINE_AVR) {
         AVR_DataVarBegin(seg, addr, emit, infoNorm);
         return;
     }
-    offset_t saveInfo, saveSym;
     if (!z80active)
         return;
     if (zvarHave)
@@ -724,11 +724,11 @@ void Z80_DataVarBegin(word seg, word addr, bool emit, word infoNorm)
 
 void Z80_DataValue(word val)
 {
+    zitem_t it;
     if (machineTarget == MACHINE_AVR) {
         AVR_DataValue(val);
         return;
     }
-    zitem_t it;
     if (!z80active || !zvarHave)
         return;
     if (zsymPending) {
@@ -774,11 +774,11 @@ void Z80_DataValue(word val)
 
 void Z80_DataSymRef(bool isExt, word val)
 {
+    char *nm;
     if (machineTarget == MACHINE_AVR) {
         AVR_DataSymRef(isExt, val);
         return;
     }
-    char *nm;
     if (!z80active || !zvarHave)
         return;
     nm = z80_symname();     /* curInfoP is the resolved target here */
@@ -807,11 +807,11 @@ void Z80_DataSymRef(bool isExt, word val)
 
 void Z80_DataVarEnd(void)
 {
+    zvar_t *v;
     if (machineTarget == MACHINE_AVR) {
         AVR_DataVarEnd();
         return;
     }
-    zvar_t *v;
     if (!z80active || !zvarHave)
         return;
     if (zvarsN >= zvarsC) {
@@ -832,11 +832,11 @@ void Z80_DataVarEnd(void)
 /* uninitialized storage + AT/ABSOLUTE aliases that never reach atFile */
 void Z80_DataWalk(void)
 {
+    offset_t saveInfo, saveSym;
     if (machineTarget == MACHINE_AVR) {
         AVR_DataWalk();
         return;
     }
-    offset_t saveInfo, saveSym;
     if (!z80active)
         return;
     saveInfo = curInfoP;
@@ -942,15 +942,15 @@ static void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t
     char tmp[96], san[96];
     zent_t *found[16];
     size_t i, nf;
-    snprintf(tmp, sizeof tmp, "%s", raw);
+    sprintf(tmp, "%s", raw);
     z80_trim(tmp);
     if (tmp[0] == 0) {
-        snprintf(out, outsz, "0");
+        sprintf(out, "0");
         return;
     }
     if (tmp[0] >= '0' && tmp[0] <= '9') {
         /* numeric literal (Intel hex like 0FFH, decimal): as-is */
-        snprintf(out, outsz, "%s", tmp);
+        sprintf(out, "%s", tmp);
         return;
     }
     if (tmp[0] == '@') {
@@ -967,22 +967,22 @@ static void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t
             }
             num[o] = 0;
             if (dstRec == 5) {
-                snprintf(out, outsz, "P%s", num);
+                sprintf(out, "P%s", num);
                 return;
             } else {
                 /* table first (collision-safe), else construct */
                 char psan[32];
                 zent_t *found[8];
                 size_t nf, i;
-                snprintf(psan, sizeof psan, "P%s", num);
+                sprintf(psan, "P%s", num);
                 nf = z80_find(psan, found, 8);
                 for (i = 0; i < nf; i++) {
                     if (found[i]->isCode && found[i]->label) {
-                        snprintf(out, outsz, "%s", found[i]->label);
+                        sprintf(out, "%s", found[i]->label);
                         return;
                     }
                 }
-                snprintf(out, outsz, "%s_P%s", z80mod[0] ? z80mod : "M", num);
+                sprintf(out, "%s_P%s", z80mod[0] ? z80mod : "M", num);
                 return;
             }
         }
@@ -1003,51 +1003,51 @@ static void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t
         }
         if (split > 0) {
             char disp[32];
-            snprintf(disp, sizeof disp, "%s", tmp + split);
+            sprintf(disp, "%s", tmp + split);
             tmp[split] = 0;
             z80_sanname(tmp, san, sizeof san);
             nf = z80_find(san, found, 16);
             if (nf == 1 && found[0]->label) {
-                snprintf(out, outsz, "%s%s", found[0]->label, disp);
+                sprintf(out, "%s%s", found[0]->label, disp);
                 return;
             }
             if (nf > 1) {
                 for (i = 0; i < nf; i++) {
                     if (found[i]->addrKnown && found[i]->addr == target &&
                         found[i]->label && dstRec != 5) {
-                        snprintf(out, outsz, "%s%s", found[i]->label, disp);
+                        sprintf(out, "%s%s", found[i]->label, disp);
                         return;
                     }
                 }
             }
             if (nf == 0 || dstRec == 5) {
-                snprintf(out, outsz, "%s%s", san, disp);
+                sprintf(out, "%s%s", san, disp);
                 return;
             }
             for (i = 0; i < nf; i++) {
                 if (!found[i]->isCode && found[i]->label) {
-                    snprintf(out, outsz, "%s%s", found[i]->label, disp);
+                    sprintf(out, "%s%s", found[i]->label, disp);
                     return;
                 }
             }
             if (found[0]->label)
-                snprintf(out, outsz, "%s%s", found[0]->label, disp);
+                sprintf(out, "%s%s", found[0]->label, disp);
             else
-                snprintf(out, outsz, "%s%s", san, disp);
+                sprintf(out, "%s%s", san, disp);
             return;
         }
     }
     z80_sanname(tmp, san, sizeof san);
     nf = z80_find(san, found, 16);
     if (nf == 0 || dstRec == 5) {
-        snprintf(out, outsz, "%s", san);
+        sprintf(out, "%s", san);
         return;
     }
     if (nf == 1) {
         if (found[0]->label)
-            snprintf(out, outsz, "%s", found[0]->label);
+            sprintf(out, "%s", found[0]->label);
         else
-            snprintf(out, outsz, "%s", san);
+            sprintf(out, "%s", san);
         return;
     }
     /* shadowed name: match by address, preferring the matching space */
@@ -1055,24 +1055,24 @@ static void z80_ref(const char *raw, word target, byte dstRec, char *out, size_t
         if (found[i]->addrKnown && found[i]->addr == target &&
             found[i]->label && dstRec != 5) {
             if ((dstRec == 1) == (found[i]->isCode ? true : false)) {
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
                 return;
             }
         }
     }
     for (i = 0; i < nf; i++) {
         if (found[i]->addrKnown && found[i]->addr == target && found[i]->label) {
-            snprintf(out, outsz, "%s", found[i]->label);
+            sprintf(out, "%s", found[i]->label);
             return;
         }
     }
     for (i = 0; i < nf; i++) {
         if (found[i]->label) {
-            snprintf(out, outsz, "%s", found[i]->label);
+            sprintf(out, "%s", found[i]->label);
             return;
         }
     }
-    snprintf(out, outsz, "%s", san);
+    sprintf(out, "%s", san);
 }
 
 /* split a line into tab/comma separated tokens (in place) */
@@ -1103,7 +1103,7 @@ static bool z80_op16(const char *raw, word target, byte dstRec,
     char tmp[96];
     bool mark = false;
     (void)dstRec;
-    snprintf(tmp, sizeof tmp, "%s", raw);
+    sprintf(tmp, "%s", raw);
     z80_trim(tmp);
     *markTarget = 0;
     if (tmp[0] == '$') {
@@ -1151,7 +1151,7 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
             char *extra = NULL;
             zent_t *ce;
             size_t k;
-            snprintf(tmp, sizeof tmp, "%s", line);
+            sprintf(tmp, "%s", line);
             /* only the first colon-separated part is a referenced label */
             for (k = 0; tmp[k]; k++) {
                 if (tmp[k] == ':') {
@@ -1165,9 +1165,9 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
             z80_sanname(tmp, san, sizeof san);
             if (san[0] == '.') {
                 if (extra)
-                    snprintf(out, outsz, "%s:\t; %s", san, extra);
+                    sprintf(out, "%s:\t; %s", san, extra);
                 else
-                    snprintf(out, outsz, "%s:", san);
+                    sprintf(out, "%s:", san);
                 return true;
             }
             /* helper bodies are module scoped: find the pre-registered entry */
@@ -1181,9 +1181,9 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
                         ce->addrKnown = true;
                         if (ce->label) {
                             if (extra)
-                                snprintf(out, outsz, "%s:\t; %s", ce->label, extra);
+                                sprintf(out, "%s:\t; %s", ce->label, extra);
                             else
-                                snprintf(out, outsz, "%s:", ce->label);
+                                sprintf(out, "%s:", ce->label);
                             return true;
                         }
                     }
@@ -1200,17 +1200,17 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
                         z80_assign(e);
                         if (e->label) {
                             if (extra)
-                                snprintf(out, outsz, "%s:\t; %s", e->label, extra);
+                                sprintf(out, "%s:\t; %s", e->label, extra);
                             else
-                                snprintf(out, outsz, "%s:", e->label);
+                                sprintf(out, "%s:", e->label);
                             return true;
                         }
                     }
                 }
                 if (extra)
-                    snprintf(out, outsz, "%s:\t; %s", san, extra);
+                    sprintf(out, "%s:\t; %s", san, extra);
                 else
-                    snprintf(out, outsz, "%s:", san);
+                    sprintf(out, "%s:", san);
                 return true;
             }
             ce = z80_find_code(san);
@@ -1218,9 +1218,9 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
                 ce->addr = baseAddr;
                 ce->addrKnown = true;
                 if (extra)
-                    snprintf(out, outsz, "%s:\t; %s", ce->label, extra);
+                    sprintf(out, "%s:\t; %s", ce->label, extra);
                 else
-                    snprintf(out, outsz, "%s:", ce->label);
+                    sprintf(out, "%s:", ce->label);
                 return true;
             }
             {
@@ -1234,17 +1234,17 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
                     z80_assign(e);
                     if (e->label) {
                         if (extra)
-                            snprintf(out, outsz, "%s:\t; %s", e->label, extra);
+                            sprintf(out, "%s:\t; %s", e->label, extra);
                         else
-                            snprintf(out, outsz, "%s:", e->label);
+                            sprintf(out, "%s:", e->label);
                         return true;
                     }
                 }
             }
             if (extra)
-                snprintf(out, outsz, "%s:\t; %s", san, extra);
+                sprintf(out, "%s:\t; %s", san, extra);
             else
-                snprintf(out, outsz, "%s:", san);
+                sprintf(out, "%s:", san);
             return true;
         }
     }
@@ -1262,7 +1262,7 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
             if (ce && ce->label) {
                 ce->addr = baseAddr;
                 ce->addrKnown = true;
-                snprintf(out, outsz, "%s:\t; PROC %s", ce->label, san);
+                sprintf(out, "%s:\t; PROC %s", ce->label, san);
                 return true;
             }
             {
@@ -1275,15 +1275,15 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
                     e->addrKnown = true;
                     z80_assign(e);
                     if (e->label) {
-                        snprintf(out, outsz, "%s:\t; PROC %s", e->label, san);
+                        sprintf(out, "%s:\t; PROC %s", e->label, san);
                         return true;
                     }
                 }
             }
-            snprintf(out, outsz, "%s:\t; PROC %s", san, san);
+            sprintf(out, "%s:\t; PROC %s", san, san);
             return true;
         }
-        snprintf(out, outsz, "%s", line);
+        sprintf(out, "%s", line);
         return true;
     }
 
@@ -1305,73 +1305,73 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
 #define OP(i) (i < nt ? tok[i] : "")
 
     if (strcmp(tok[0], "ADC") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tadc\ta,%s", r1);
+        sprintf(out, "\tadc\ta,%s", r1);
         return true;
     }
     if (strcmp(tok[0], "ADI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tadd\ta,%s", OP(1));
+        sprintf(out, "\tadd\ta,%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "ANI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tand\t%s", OP(1));
+        sprintf(out, "\tand\t%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "CALL") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tcall\t%s", a1);
+        sprintf(out, "\tcall\t%s", a1);
         return true;
     }
     if (strcmp(tok[0], "CMA") == 0) {
-        snprintf(out, outsz, "\tcpl");
+        sprintf(out, "\tcpl");
         return true;
     }
     if (strcmp(tok[0], "DAA") == 0) {
-        snprintf(out, outsz, "\tdaa");
+        sprintf(out, "\tdaa");
         return true;
     }
     if (strcmp(tok[0], "DAD") == 0 && nt == 2 && (r1 = z80_regpair(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tadd\thl,%s", r1);
+        sprintf(out, "\tadd\thl,%s", r1);
         return true;
     }
     if (strcmp(tok[0], "DCR") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tdec\t%s", r1);
+        sprintf(out, "\tdec\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "DCX") == 0 && nt == 2 && (r1 = z80_regpair(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tdec\t%s", r1);
+        sprintf(out, "\tdec\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "DI") == 0) {
-        snprintf(out, outsz, "\tdi");
+        sprintf(out, "\tdi");
         return true;
     }
     if (strcmp(tok[0], "DW") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tdw\t%s", a1);
+        sprintf(out, "\tdw\t%s", a1);
         return true;
     }
     if (strcmp(tok[0], "EI") == 0) {
-        snprintf(out, outsz, "\tei");
+        sprintf(out, "\tei");
         return true;
     }
     if (strcmp(tok[0], "HLT") == 0) {
-        snprintf(out, outsz, "\thalt");
+        sprintf(out, "\thalt");
         return true;
     }
     if (strcmp(tok[0], "IN") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tin\ta,(%s)", OP(1));
+        sprintf(out, "\tin\ta,(%s)", OP(1));
         return true;
     }
     if (strcmp(tok[0], "INR") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tinc\t%s", r1);
+        sprintf(out, "\tinc\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "INX") == 0 && nt == 2 && (r1 = z80_regpair(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tinc\t%s", r1);
+        sprintf(out, "\tinc\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "J") == 0 && nt == 3) {
@@ -1385,72 +1385,72 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
             return false;
         if (!z80_op16(OP(2), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\t%s,%s", cc, a1);
+        sprintf(out, "\tjp\t%s,%s", cc, a1);
         return true;
     }
     if (strcmp(tok[0], "JC") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\tc,%s", a1);
+        sprintf(out, "\tjp\tc,%s", a1);
         return true;
     }
     if (strcmp(tok[0], "JM") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\tm,%s", a1);
+        sprintf(out, "\tjp\tm,%s", a1);
         return true;
     }
     if (strcmp(tok[0], "JMP") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\t%s", a1);
+        sprintf(out, "\tjp\t%s", a1);
         return true;
     }
     if (strcmp(tok[0], "JNC") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\tnc,%s", a1);
+        sprintf(out, "\tjp\tnc,%s", a1);
         return true;
     }
     if (strcmp(tok[0], "JNZ") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\tnz,%s", a1);
+        sprintf(out, "\tjp\tnz,%s", a1);
         return true;
     }
     if (strcmp(tok[0], "JPE") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\tpe,%s", a1);
+        sprintf(out, "\tjp\tpe,%s", a1);
         return true;
     }
     if (strcmp(tok[0], "JZ") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tjp\tz,%s", a1);
+        sprintf(out, "\tjp\tz,%s", a1);
         return true;
     }
     if (strcmp(tok[0], "LDA") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tld\ta,(%s)", a1);
+        sprintf(out, "\tld\ta,(%s)", a1);
         return true;
     }
     if (strcmp(tok[0], "LDAX") == 0 && nt == 2) {
         if (strcmp(OP(1), "B") == 0) {
-            snprintf(out, outsz, "\tld\ta,(bc)");
+            sprintf(out, "\tld\ta,(bc)");
             return true;
         }
         if (strcmp(OP(1), "D") == 0) {
-            snprintf(out, outsz, "\tld\ta,(de)");
+            sprintf(out, "\tld\ta,(de)");
             return true;
         }
         return false;
@@ -1459,7 +1459,7 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tld\thl,(%s)", a1);
+        sprintf(out, "\tld\thl,(%s)", a1);
         return true;
     }
     if (strcmp(tok[0], "LXI") == 0 && nt == 3) {
@@ -1467,7 +1467,7 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
         if (strcmp(OP(1), "SP") == 0 && strncmp(OP(2), "@STACK", 6) == 0) {
             char san[96];
             z80_sanname(OP(2), san, sizeof san);
-            snprintf(out, outsz, "\tld\tsp,%s", san);
+            sprintf(out, "\tld\tsp,%s", san);
             return true;
         }
         r1 = z80_regpair(OP(1));
@@ -1475,137 +1475,137 @@ static bool z80_translate(char *line, byte *opBytes, byte opByteCnt,
             return false;
         if (!z80_op16(OP(2), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tld\t%s,%s", r1, a1);
+        sprintf(out, "\tld\t%s,%s", r1, a1);
         return true;
     }
     if (strcmp(tok[0], "MOV") == 0 && nt == 3 &&
         (r1 = z80_reg(OP(1))) != NULL && (r2 = z80_reg(OP(2))) != NULL) {
-        snprintf(out, outsz, "\tld\t%s,%s", r1, r2);
+        sprintf(out, "\tld\t%s,%s", r1, r2);
         return true;
     }
     if (strcmp(tok[0], "MVI") == 0 && nt == 3 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tld\t%s,%s", r1, OP(2));
+        sprintf(out, "\tld\t%s,%s", r1, OP(2));
         return true;
     }
     if (strcmp(tok[0], "ORA") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tor\t%s", r1);
+        sprintf(out, "\tor\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "OUT") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tout\t(%s),a", OP(1));
+        sprintf(out, "\tout\t(%s),a", OP(1));
         return true;
     }
     if (strcmp(tok[0], "PCHL") == 0) {
-        snprintf(out, outsz, "\tjp\t(hl)");
+        sprintf(out, "\tjp\t(hl)");
         return true;
     }
     if (strcmp(tok[0], "POP") == 0 && nt == 2 && (r1 = z80_regpair(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tpop\t%s", r1);
+        sprintf(out, "\tpop\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "PUSH") == 0 && nt == 2 && (r1 = z80_regpair(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tpush\t%s", r1);
+        sprintf(out, "\tpush\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "RAL") == 0) {
-        snprintf(out, outsz, "\trla");
+        sprintf(out, "\trla");
         return true;
     }
     if (strcmp(tok[0], "RAR") == 0) {
-        snprintf(out, outsz, "\trra");
+        sprintf(out, "\trra");
         return true;
     }
     if (strcmp(tok[0], "RET") == 0) {
-        snprintf(out, outsz, "\tret");
+        sprintf(out, "\tret");
         return true;
     }
     if (strcmp(tok[0], "SBB") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tsbc\ta,%s", r1);
+        sprintf(out, "\tsbc\ta,%s", r1);
         return true;
     }
     if (strcmp(tok[0], "SHLD") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tld\t(%s),hl", a1);
+        sprintf(out, "\tld\t(%s),hl", a1);
         return true;
     }
     if (strcmp(tok[0], "SPHL") == 0) {
-        snprintf(out, outsz, "\tld\tsp,hl");
+        sprintf(out, "\tld\tsp,hl");
         return true;
     }
     if (strcmp(tok[0], "STA") == 0 && nt == 2) {
         word mk = 0;
         if (!z80_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        snprintf(out, outsz, "\tld\t(%s),a", a1);
+        sprintf(out, "\tld\t(%s),a", a1);
         return true;
     }
     if (strcmp(tok[0], "STAX") == 0 && nt == 2) {
         if (strcmp(OP(1), "D") == 0) {
-            snprintf(out, outsz, "\tld\t(de),a");
+            sprintf(out, "\tld\t(de),a");
             return true;
         }
         if (strcmp(OP(1), "B") == 0) {
-            snprintf(out, outsz, "\tld\t(bc),a");
+            sprintf(out, "\tld\t(bc),a");
             return true;
         }
         return false;
     }
     if (strcmp(tok[0], "SUB") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tsub\t%s", r1);
+        sprintf(out, "\tsub\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "SUI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tsub\t%s", OP(1));
+        sprintf(out, "\tsub\t%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "XCHG") == 0) {
-        snprintf(out, outsz, "\tex\tde,hl");
+        sprintf(out, "\tex\tde,hl");
         return true;
     }
     if (strcmp(tok[0], "XTHL") == 0) {
-        snprintf(out, outsz, "\tex\t(sp),hl");
+        sprintf(out, "\tex\t(sp),hl");
         return true;
     }
     if (strcmp(tok[0], "CPI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tcp\t%s", OP(1));
+        sprintf(out, "\tcp\t%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "ACI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tadc\ta,%s", OP(1));
+        sprintf(out, "\tadc\ta,%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "SBI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tsbc\ta,%s", OP(1));
+        sprintf(out, "\tsbc\ta,%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "XRI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\txor\t%s", OP(1));
+        sprintf(out, "\txor\t%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "ORI") == 0 && nt == 2) {
-        snprintf(out, outsz, "\tor\t%s", OP(1));
+        sprintf(out, "\tor\t%s", OP(1));
         return true;
     }
     if (strcmp(tok[0], "ANA") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tand\t%s", r1);
+        sprintf(out, "\tand\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "CMP") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tcp\t%s", r1);
+        sprintf(out, "\tcp\t%s", r1);
         return true;
     }
     if (strcmp(tok[0], "ADD") == 0 && nt == 2 && (r1 = z80_reg(OP(1))) != NULL) {
-        snprintf(out, outsz, "\tadd\ta,%s", r1);
+        sprintf(out, "\tadd\ta,%s", r1);
         return true;
     }
     if (strcmp(tok[0], "ADC") == 0 && nt == 1) {
-        snprintf(out, outsz, "\tadc\ta,a");
+        sprintf(out, "\tadc\ta,a");
         return true;
     }
     if (strcmp(tok[0], "NEG") == 0) {
-        snprintf(out, outsz, "\tneg");
+        sprintf(out, "\tneg");
         return true;
     }
     return false;
@@ -1632,12 +1632,12 @@ static void z80_reg_label(const char *label, word caddr)
 
 void Z80_Label(void)
 {
+    char raw[40], san[96];
+    size_t n;
     if (machineTarget == MACHINE_AVR) {
         AVR_Label();
         return;
     }
-    char raw[40], san[96];
-    size_t n;
     if (!z80active)
         return;
     n = locLabStr[0];
@@ -1699,14 +1699,14 @@ static void z80_fallback(const char *text, byte *opBytes, byte opByteCnt)
 
 void Z80_Code(void)
 {
-    if (machineTarget == MACHINE_AVR) {
-        AVR_Code();
-        return;
-    }
     char text[96], out[256];
     size_t m;
     word myAddr, markTarget = 0;
     bool ok;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_Code();
+        return;
+    }
     if (!z80active)
         return;
     m = line[0];
@@ -1781,11 +1781,11 @@ void Z80_Stmt(void)
 
 void Z80_IntVec(word addr, word target)
 {
+    char ha[16], ht[16];
     if (machineTarget == MACHINE_AVR) {
         AVR_IntVec(addr, target);
         return;
     }
-    char ha[16], ht[16];
     if (!z80active)
         return;
     z80_hex(ha, addr);
@@ -1802,16 +1802,16 @@ static void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
     size_t nf, i;
     if ((it->sym == NULL || it->sym[0] == 0) && !it->ext) {
         z80_hex(h, (word)(it->num & 0xffff));
-        snprintf(out, outsz, "%s", h);
+        sprintf(out, "%s", h);
         return;
     }
     z80_sanname(it->sym ? it->sym : "", san, sizeof san);
     if (it->ext) {
         if (it->disp != 0) {
             z80_hex(h, it->disp);
-            snprintf(out, outsz, "%s+%s", san, h);
+            sprintf(out, "%s+%s", san, h);
         } else
-            snprintf(out, outsz, "%s", san);
+            sprintf(out, "%s", san);
         return;
     }
     nf = z80_find(san, found, 16);
@@ -1820,9 +1820,9 @@ static void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
             found[i]->space == it->tspace && found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
@@ -1831,9 +1831,9 @@ static void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
             found[i]->addr == it->taddr && found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
@@ -1841,35 +1841,35 @@ static void z80_dsym_text(zitem_t *it, char *out, size_t outsz)
         if (found[i]->addrKnown && found[i]->addr == it->taddr && found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
     if (nf == 1 && found[0]->label) {
         if (it->disp != 0) {
             z80_hex(h, it->disp);
-            snprintf(out, outsz, "%s+%s", found[0]->label, h);
+            sprintf(out, "%s+%s", found[0]->label, h);
         } else
-            snprintf(out, outsz, "%s", found[0]->label);
+            sprintf(out, "%s", found[0]->label);
         return;
     }
     for (i = 0; i < nf; i++) {
         if (found[i]->label) {
             if (it->disp != 0) {
                 z80_hex(h, it->disp);
-                snprintf(out, outsz, "%s+%s", found[i]->label, h);
+                sprintf(out, "%s+%s", found[i]->label, h);
             } else
-                snprintf(out, outsz, "%s", found[i]->label);
+                sprintf(out, "%s", found[i]->label);
             return;
         }
     }
     if (it->disp != 0) {
         z80_hex(h, it->disp);
-        snprintf(out, outsz, "%s+%s", san, h);
+        sprintf(out, "%s+%s", san, h);
     } else
-        snprintf(out, outsz, "%s", san);
+        sprintf(out, "%s", san);
 }
 
 /* ---------------- data flush (Start4, before code) ---------------- */
@@ -1912,13 +1912,13 @@ static void z80_emit_data_var(zvar_t *v, const char *label)
 
 void Z80_DataFlush(void)
 {
+    offset_t saveInfo, saveSym;
+    size_t i;
+    word p;
     if (machineTarget == MACHINE_AVR) {
         AVR_DataFlush();
         return;
     }
-    offset_t saveInfo, saveSym;
-    size_t i;
-    word p;
     if (!z80active)
         return;
     /* module name + main entry + stack need */
@@ -1931,7 +1931,7 @@ void Z80_DataFlush(void)
             n = sizeof tmp - 1;
         memcpy(tmp, &SymbolP(curSymbolP)->name[1], n);
         tmp[n] = 0;
-        snprintf(z80modRaw, sizeof z80modRaw, "%s", tmp);
+        sprintf(z80modRaw, "%s", tmp);
         z80_san_plain(tmp, z80mod, sizeof z80mod);
     }
     z80mainAddr = GetLinkVal();
@@ -1979,7 +1979,7 @@ void Z80_DataFlush(void)
         for (h = 0; h <= 116; h++) {
             char tmp[16];
             zent_t *e;
-            snprintf(tmp, sizeof tmp, "@P%04d", h);
+            sprintf(tmp, "@P%04d", h);
             e = z80_ent_new(tmp);
             if (e) {
                 e->isCode = true;
@@ -2069,7 +2069,7 @@ void Z80_DataFlush(void)
             } else {
                 char romlab[200];
                 word before, sz;
-                snprintf(romlab, sizeof romlab, "%s_INIT", e->label);
+                sprintf(romlab, "%s_INIT", e->label);
                 before = z80dataBytes;
                 z80_emit_data_var(v, romlab);
                 sz = (word)(z80dataBytes - before);
@@ -2172,14 +2172,14 @@ void Z80_DataFlush(void)
 /* ---------------- begin / end ---------------- */
 void Z80_Begin(void)
 {
-    if (machineTarget == MACHINE_AVR) {
-        AVR_Begin();
-        return;
-    }
     char tmp[NAME_SLOT + 8];
     size_t i = 0, dot = 0;
     bool haveDot = false;
     word status;
+    if (machineTarget == MACHINE_AVR) {
+        AVR_Begin();
+        return;
+    }
     if (!OBJECT)
         return;
     z80haveMain = haveModuleLevelUnit ? true : false;
@@ -2197,7 +2197,7 @@ void Z80_Begin(void)
     if (haveDot)
         i = dot;
     tmp[i] = 0;
-    snprintf(tmp + i, sizeof tmp - i, ".asm");
+    sprintf(tmp + i, ".asm");
     InitF(&asmFile, (pointer)"ASM   ", (pointer)tmp);
     Open(&asmFile.aftn, asmFile.fNam, 2, 0, &status);
     if (status != 0) {
@@ -2214,12 +2214,12 @@ void Z80_Begin(void)
 
 void Z80_End(void)
 {
+    char hdr[512];
+    size_t hlen, off;
     if (machineTarget == MACHINE_AVR) {
         AVR_End();
         return;
     }
-    char hdr[512];
-    size_t hlen, off;
     if (!z80active) {
         z80active = false;
         return;
@@ -2288,7 +2288,7 @@ void Z80_End(void)
             char rep[64];
             size_t replen, k;
             if (lab)
-                snprintf(rep, sizeof rep, "%s", lab);
+                sprintf(rep, "%s", lab);
             else if (na >= 0) {
                 z80_hex(rep, (word)na);
             } else {
@@ -2321,7 +2321,7 @@ void Z80_End(void)
     }
     /* header (entry jump only when the entry was actually placed) */
     off = 0;
-    off += (size_t)snprintf(hdr + off, sizeof hdr - off,
+    off += (size_t)sprintf(hdr + off,
         "; %s.asm - Z80 assembly generated by the PL/M-80 compiler\n"
         "; Assemble with: z80asm -o %s.bin %s.asm\n"
         "; Without -o there is no `org` so modules compose with include files.\n"
@@ -2332,10 +2332,10 @@ void Z80_End(void)
     if (z80orgSet) {
         char orghex[16];
         z80_hex(orghex, z80orgAddr);
-        off += (size_t)snprintf(hdr + off, sizeof hdr - off, "\torg\t%s\n", orghex);
+        off += (size_t)sprintf(hdr + off, "\torg\t%s\n", orghex);
     }
     if (z80haveMain && z80entryPlaced)
-        off += (size_t)snprintf(hdr + off, sizeof hdr - off, "\tjp\tASM_START\n");
+        off += (size_t)sprintf(hdr + off, "\tjp\tASM_START\n");
     hlen = off;
     Fwrite(&asmFile, (pointer)hdr, (word)hlen);
     off = 0;
