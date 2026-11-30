@@ -121,9 +121,9 @@ cp "$TMP/arith.plm" "$run/"
 check "program with helper calls compiles" test -f "$run/arith.asm"
 
 # Check that CALLs to helpers are present (not inline implementations)
-check "contains CALL P0034 (multiply)" grep -q 'CALL.*P0034' "$run/arith.asm"
-check "contains CALL P0095 (subtraction)" grep -q 'CALL.*P0095' "$run/arith.asm"
-check "contains CALL P0029 (divide)" grep -q 'CALL.*P0029' "$run/arith.asm"
+check "contains CALL MUL16 (multiply)" grep -q 'CALL.*MUL16' "$run/arith.asm"
+check "contains CALL SUB16 (subtraction)" grep -q 'CALL.*SUB16' "$run/arith.asm"
+check "contains CALL DIV16 (divide)" grep -q 'CALL.*DIV16' "$run/arith.asm"
 
 # Check for ASM_START label
 check "contains ASM_START label" grep -q 'ASM_START' "$run/arith.asm"
@@ -188,9 +188,9 @@ if [ -f "$AVRRT" ]; then
     cp "$AVRRT" "$run/"
     ( cd "$run" && "$PLM" avrrt.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
     check "avrrt.plm compiles with MACHINE(avr)" test -f "$run/avrrt.asm"
-    check "avrrt.asm contains P0029 divide helper" grep -q 'P0029:' "$run/avrrt.asm"
-    check "avrrt.asm contains P0030 modulo helper" grep -q 'P0030:' "$run/avrrt.asm"
-    check "avrrt.asm contains P0034 multiply helper" grep -q 'P0034:' "$run/avrrt.asm"
+    check "avrrt.asm contains DIV16 divide helper" grep -q 'DIV16:' "$run/avrrt.asm"
+    check "avrrt.asm contains MOD16 modulo helper" grep -q 'MOD16:' "$run/avrrt.asm"
+    check "avrrt.asm contains MUL16 multiply helper" grep -q 'MUL16:' "$run/avrrt.asm"
 
     if command -v avr-gcc >/dev/null 2>&1; then
         ( cd "$run" && avr-gcc -mmcu=atmega328p -x assembler -c avrrt.asm -o avrrt.o 2>/dev/null )
