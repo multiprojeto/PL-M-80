@@ -4,7 +4,7 @@
  * Generates avr-gas compatible assembly.  Code goes into .text, initialized
  * data into .data, uninitialized reservations into .bss.  The @Pnnn PL/M
  * helper bodies are suppressed (their inline 8080 translations are skipped);
- * CALL P0029/P0030/P0034 etc. resolve to the avrrt.o runtime library at link
+ * CALL DIV16/MOD16/MUL16 etc. resolve to the avrrt.o runtime library at link
  * time.
  */
 
@@ -26,6 +26,28 @@ static char avrMod[40];
 static char avrModRaw[36];
 static word avrStackNeed = 16;
 static bool avr_in_helper = false;   /* true while skipping @Pnnn inline helper bodies for AVR */
+
+/* Map compiler-generated P-nnn helper names to intuitive, programmer-friendly
+ * names for AVR output.  The PL/M-80 runtime library uses DIV16/MOD16/etc.
+ * which are mapped from compiler-generated P0029/P0030/etc.
+ * which are cryptic; these are mapped to descriptive names that match the
+ * procedure definitions in avrrt.plm / avrrt.inc. */
+static const char *avr_helper_name(const char *name)
+{
+    static const struct { const char *pnnn; const char *friendly; } map[] = {
+        {"P0029", "DIV16"},
+        {"P0030", "MOD16"},
+        {"P0034", "MUL16"},
+        {"P0095", "SUB16"},
+        {"P0098", "CMP16"},
+        {"P0101", "NZ16"},
+    };
+    size_t i;
+    for (i = 0; i < sizeof map / sizeof map[0]; i++)
+        if (strcmp(name, map[i].pnnn) == 0)
+            return map[i].friendly;
+    return name;
+}
 
 static char *avrout = NULL;
 static size_t avroutLen = 0, avroutCap = 0;
@@ -798,7 +820,7 @@ void AVR_Label(void)
             e->addrKnown = true;
             if (e->pub)
                 /* PUBLIC entry points must be visible across objects so
-                 * CALL P0034 from a program module resolves to avrrt.o. */
+                 * CALL MUL16 from a program module resolves to avrrt.o. */
                 avr_putf(".global %s\n", e->label);
             avr_putf("%s:\n", e->label);
             return;
@@ -863,7 +885,7 @@ void AVR_Code(void)
             /* Inside an inline @Pnnn helper body: skip instructions and
              * local labels, but detect the end of the body at a
              * non-@Pnnn label definition and resume emitting code.
-             * CALLs to P0029/P0030/P0034 resolve to avrrt.o at link time. */
+             * CALLs to DIV16/MOD16/MUL16 resolve to avrrt.o at link time. */
             if (text[0] == '@' && text[1] == 'P')
                 return;           /* still inside helper body */
             if (text[0] == '.' || strncmp(text, "skip__", 6) == 0)
@@ -952,7 +974,7 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         }
         {
             /* PUBLIC procedure entry points must be visible across objects so
-             * CALL P0034 from a program module resolves to avrrt.o at link time. */
+             * CALL MUL16 from a program module resolves to avrrt.o at link time. */
             zent_t *e = z80_find_code(san);
             char tmp[256];
             if (e && e->pub) {
@@ -1333,7 +1355,7 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         word mk = 0;
         if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
-        sprintf(out, "CALL %s", a1);
+        sprintf(out, "CALL %s", avr_helper_name(a1));
         return true;
     }
 
