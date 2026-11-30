@@ -42,32 +42,32 @@ void FindParamInfo(byte arg1b)
 
 
 /*
-  формирует код сохранения одного параметра функции во временную переменную
+  ├д┬о├а┬м┬и├а├г┬е├в ┬к┬о┬д ├б┬о├е├а┬а┬н┬е┬н┬и├п ┬о┬д┬н┬о┬г┬о ┬п┬а├а┬а┬м┬е├в├а┬а ├д├г┬н┬к├ж┬и┬и ┬в┬о ┬в├а┬е┬м┬е┬н┬н├г├о ┬п┬е├а┬е┬м┬е┬н┬н├г├о
 */
 void SaveOneProcPar()
 {
     if (GetType() == ADDRESS_T)
     {
         cfCmdBuf[0] = curReg;
-        EncodeFragData(CF_MOVMRPR); // MOV M, <hReg8> / DCX H / MOV M, <lReg8>
+        EncodeFragData(CF_MOVMRPR); /* MOV M, <hReg8> / DCX H / MOV M, <lReg8>*/
         curPC = curPC + 3;
 
     } else {
         cfCmdBuf[0] = curReg;
-        EncodeFragData(CF_MOVMLR);  // MOV M, <lReg8>
+        EncodeFragData(CF_MOVMLR);  /* MOV M, <lReg8>*/
         curPC = curPC + 1;
     }
 
     if (procParamIdx != curParamCnt)
     {
-        EncodeFragData(CF_DCXHL);   // DCX H
+        EncodeFragData(CF_DCXHL);   /* DCX H*/
         curPC = curPC + 1;
     }
 }
 
 /*
-  формирует код сохранения всех параметров функции во временные переменную,
-  для быстрого доступа к ним
+  ├д┬о├а┬м┬и├а├г┬е├в ┬к┬о┬д ├б┬о├е├а┬а┬н┬е┬н┬и├п ┬в├б┬е├е ┬п┬а├а┬а┬м┬е├в├а┬о┬в ├д├г┬н┬к├ж┬и┬и ┬в┬о ┬в├а┬е┬м┬е┬н┬н├л┬е ┬п┬е├а┬е┬м┬е┬н┬н├г├о,
+  ┬д┬л├п ┬б├л├б├в├а┬о┬г┬о ┬д┬о├б├в├г┬п┬а ┬к ┬н┬и┬м
 */
 void SaveProcParams()
 {
@@ -87,16 +87,16 @@ void SaveProcParams()
         } else if (procParamIdx == 3) {
             cfCmdBuf[0] = REG_DE;
             cfCmdBuf[1] = 8;
-            EncodeFragData(CF_POP);     // POP D
+            EncodeFragData(CF_POP);     /* POP D*/
             cfCmdBuf[0] = REG_BC;
             cfCmdBuf[1] = 8;
-            EncodeFragData(CF_POP);     // POP B
+            EncodeFragData(CF_POP);     /* POP B*/
             curPC = curPC + 2;
 
         } else if (procParamIdx > 3) {
             cfCmdBuf[0] = REG_BC;
             cfCmdBuf[1] = 8;
-            EncodeFragData(CF_POP);     // POP B
+            EncodeFragData(CF_POP);     /* POP B*/
             curPC = curPC + 1;
         }
 
@@ -107,7 +107,7 @@ void SaveProcParams()
     {
         cfCmdBuf[0] = REG_DE;
         cfCmdBuf[1] = 8;
-        EncodeFragData(CF_PUSH);        // PUSH D
+        EncodeFragData(CF_PUSH);        /* PUSH D*/
         curPC = curPC + 1;
     }
 }
@@ -127,21 +127,21 @@ void cf_9646(word arg1w)
     {
         if (arg1w & 1)
         {
-            EncodeFragData(CF_DCXSP);   // DCX SP
+            EncodeFragData(CF_DCXSP);   /* DCX SP*/
             curPC = curPC + 1;
         }
         while (arg1w > 1)
         {
             cfCmdBuf[0] = REG_HL;
             cfCmdBuf[1] = 8;
-            EncodeFragData(CF_PUSH);    // PUSH H
+            EncodeFragData(CF_PUSH);    /* PUSH H*/
             curPC = curPC + 1;
             arg1w = arg1w - 2;
         }
     }
     else {
         cf_9624(-arg1w);
-        EncodeFragData(CF_SPHL);        // SPHL
+        EncodeFragData(CF_SPHL);        /* SPHL*/
         curPC = curPC + 1;
     }
 }
@@ -172,24 +172,24 @@ void cfPutOpDE(byte arg1b)
 
 void cf_9706()
 {
-    cfPutINXH();                        // INX H        // INX H
+    cfPutINXH();                        /* INX H        // INX H*/
     if (GetType() == ADDRESS_T)
     {
-        cfPutOpBC(CF_MOVLRM);           // MOV C, M     // MOV C, M
+        cfPutOpBC(CF_MOVLRM);           /* MOV C, M     // MOV C, M*/
         if (bC2D3 == 1)
-            cfPutOpDE(CF_MOVMLR);       // MOV M, E
+            cfPutOpDE(CF_MOVMLR);       /* MOV M, E*/
 
-        cfPutINXH();                    // INX H        // INX H
-        cfPutOpBC(CF_MOVHRM);           // MOV B, M     // MOV B, M
+        cfPutINXH();                    /* INX H        // INX H*/
+        cfPutOpBC(CF_MOVHRM);           /* MOV B, M     // MOV B, M*/
 
     } else {
-        cfPutOpBC(CF_MOVHRM);           // MOV B, M     // MOV B, M
+        cfPutOpBC(CF_MOVHRM);           /* MOV B, M     // MOV B, M*/
         if (bC2D3 == 1)
-            cfPutOpDE(CF_MOVMLR);       // MOV M, E
-        cfPutINXH();                    // INX H        // INX H
+            cfPutOpDE(CF_MOVMLR);       /* MOV M, E*/
+        cfPutINXH();                    /* INX H        // INX H*/
     }
     if (bC2D3 == 1)
-        cfPutOpDE(CF_MOVMHR);           // MOV M, D
+        cfPutOpDE(CF_MOVMHR);           /* MOV M, D*/
 }
 
 
@@ -205,11 +205,11 @@ void cf_975F()
 {
     cfCmdBuf[0] = curReg;
     cfCmdBuf[1] = 8;
-    EncodeFragData(CF_PUSH);            // PUSH <curReg>
+    EncodeFragData(CF_PUSH);            /* PUSH <curReg>*/
     curPC = curPC + 1;
     if (GetType() == BYTE_T)
     {
-        EncodeFragData(CF_INXSP);       // INX SP
+        EncodeFragData(CF_INXSP);       /* INX SP*/
         curPC = curPC + 1;
     }
 }
@@ -256,11 +256,11 @@ void makeEntryProc()
     {
         for (j = REG_PSW; j <= REG_HL; j++)
         {   /*
-              сохраняем в стек регистры hl, de, bc, psw
+              ├б┬о├е├а┬а┬н├п┬е┬м ┬в ├б├в┬е┬к ├а┬е┬г┬и├б├в├а├л hl, de, bc, psw
             */
-            cfCmdBuf[0] = REG_HL - j;    // 3 - H, 2 - D, 1 - B, 0 PSW
+            cfCmdBuf[0] = REG_HL - j;    /* 3 - H, 2 - D, 1 - B, 0 PSW*/
             cfCmdBuf[1] = 8;
-            EncodeFragData(CF_PUSH);     // команда PUSH
+            EncodeFragData(CF_PUSH);     /* ┬к┬о┬м┬а┬н┬д┬а PUSH*/
             curPC = curPC + 1;
         }
     }
@@ -289,21 +289,21 @@ void makeEntryProc()
         if (curParamCnt > 0)
         {
             /*
-              формируем команду LXI H, param
-              для последующего сохранения переданных в процедуру параметров
+              ├д┬о├а┬м┬и├а├г┬е┬м ┬к┬о┬м┬а┬н┬д├г LXI H, param
+              ┬д┬л├п ┬п┬о├б┬л┬е┬д├г├о├й┬е┬г┬о ├б┬о├е├а┬а┬н┬е┬н┬и├п ┬п┬е├а┬е┬д┬а┬н┬н├л├е ┬в ┬п├а┬о├ж┬е┬д├г├а├г ┬п┬а├а┬а┬м┬е├в├а┬о┬в
             */
             FindParamInfo(curParamCnt); /*  locate info for first param */
             if (GetType() == ADDRESS_T)
-                i = 1;                  // lxi h, param+1
+                i = 1;                  /* lxi h, param+1*/
             else
-                i = 0;                  // lxi h, param
+                i = 0;                  /* lxi h, param*/
 
             cfCmdBuf[0] = REG_HL;
             cfCmdBuf[1] = 0xB;
-            cfCmdBuf[2] = i;            // смещение к адресу операнда (param+i)
+            cfCmdBuf[2] = i;            /* ├б┬м┬е├й┬е┬н┬и┬е ┬к ┬а┬д├а┬е├б├г ┬о┬п┬е├а┬а┬н┬д┬а (param+i)*/
             cfCmdBuf[3] = curInfoP - botInfo;  /*  info for first param */
             EncodeFragData(CF_LXI);
-            // генерируем команды входа в процедуру
+            /* ┬г┬е┬н┬е├а┬и├а├г┬е┬м ┬к┬о┬м┬а┬н┬д├л ┬в├е┬о┬д┬а ┬в ┬п├а┬о├ж┬е┬д├г├а├г*/
             SaveProcParams();
             curPC = curPC + 3;
         }
