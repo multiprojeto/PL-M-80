@@ -27,71 +27,74 @@
 
 #define BADINFO 0xffff
 
-// forward references
+/* forward references*/
 static byte InGetC();
 static void GetLin();
 
 
-// optTable is encoded with entries as follows
-// name as pstr, control bytes as per structure below
+/* optTable is encoded with entries as follows*/
+/* name as pstr, control bytes as per structure below*/
 #pragma pack(push, 1)
 typedef struct {
-    byte tokenId;       // if none zero then token id to put in lexical stream
-    bool primary;       // true if primary control
-    byte controlId;     // index into controls if not 0xff
-    byte controlVal;    // index used in switch in PraseExtControl
-    byte primaryId;     // index into primaryCtrlSeen
+    byte tokenId;       /* if none zero then token id to put in lexical stream*/
+    bool primary;       /* true if primary control*/
+    byte controlId;     /* index into controls if not 0xff*/
+    byte controlVal;    /* index used in switch in PraseExtControl*/
+    byte primaryId;     /* index into primaryCtrlSeen*/
 }  tknflags_t;
 #pragma pack(pop)
 
-static byte optTable[] =            // name      tokenId   primary controlId   controlVal primaryid
-"\x5PRINT\0\0\xFF\x7\0"         // PRINT        0         0       0xFF        7         0
-"\x7NOPRINT\0\0\xFF\x8\0"       // NOPRINT      0         0       0xFF        8         0
-"\x4LIST\x3\x1\0\0\0"           // LIST         L_LIST    1       0           0         0
-"\x6NOLIST\x4\x1\0\0\0"         // NOLIST       L_NOLIST  1       0           0         0
-"\x4" "CODE\x5\x1\0\0\0"        // CODE         L_CODE    1       0           0         0
-"\x6NOCODE\x6\x1\0\0\0"         // NOCODE       L_NOCODE  1       0           0         0
-"\x4XREF\0\0\x1\x1\x1"          // XREF         0         0       1           1         1
-"\x6NOXREF\0\0\x1\0\x1"         // NOXREF       0         0       1           0         1
-"\x7SYMBOLS\0\0\x2\x1\x2"       // SYMBOLS      0         0       2           1         2
-"\x9NOSYMBOLS\0\0\x2\0\x2"      // NOSYMBOLS    0         0       2           0         2
-"\x5" "DEBUG\0\0\x3\x1\x3"      // DEBUG        0         0       3           1         3
-"\x7NODEBUG\0\0\x3\0\x3"        // NODEBUG      0         0       3           0         3
-"\x6PAGING\0\0\x4\x1\x4"        // PAGING       0         0       4           1         4
-"\x8NOPAGING\0\0\x4\0\x4"       // NOPAGING     0         0       4           0         4
-"\xAPAGELENGTH\0\0\xFF\0\x5"    // PAGELENGTH   0         0       0xFF        0         5
-"\x9PAGEWIDTH\0\0\xFF\x1\x6"    // PAGEWIDTH    0         0       0xFF        1         6
-"\x4" "DATE\0\0\xFF\x2\x7"      // DATE         0         0       0xFF        2         7
-"\x5TITLE\0\0\xFF\x3\x8"        // TITLE        0         0       0xFF        3         8
-"\x5" "EJECT\x7\x1\0\0\0"       // EJECT        L_EJECT   1       0           0         0
-"\xALEFTMARGIN\0\x1\xFF\x4\0"   // LEFTMARGIN   0         1       0xFF        4         0
-"\x6OBJECT\0\0\xFF\x5\x9"       // OBJECT       0         0       0xFF        5         9
-"\x8NOOBJECT\0\0\xFF\x9\x9"     // NOOBJECT     0         0       0xFF        9         9
-"\x8OPTIMIZE\0\0\x6\x1\xA"      // OPTIMIZE     0         0       6           1         10
-"\xANOOPTIMIZE\0\0\x6\0\xA"     // NOOPTIMIZE   0         0       6           0         10
-"\x7INCLUDE\0\x1\xFF\x6\0"      // INCLUDE      0         1       0xFF        6         0
-"\x9INTVECTOR\0\0\xFF\xA\xC"    // INTVECTOR    0         0       0xFF        10        12
-"\xBNOINTVECTOR\0\0\xFF\xB\xC"  // NOINTVECTOR  0         0       0xFF        11        12
-"\x5IXREF\0\0\xFF\xC\xD"        // IXREF        0         0       0xFF        12        13
-"\x7NOIXREF\0\0\xFF\xD\xD"      // NOIXREF      0         0       0xFF        13        13
-"\x4SAVE\0\x1\xFF\xE\0"         // SAVE         0         1       0xFF        14        0
-"\x7RESTORE\0\x1\xFF\xF\0"     // RESTORE      0         1       0xFF        15        0
-"\x3SET\0\x1\xFF\x10\0"         // SET          0         1       0xFF        16        0
-"\x5RESET\0\x1\xFF\x11\0"       // RESET        0         1       0xFF        17        0
-"\x2IF\0\x1\xFF\x12\0"          // IF           0         1       0xFF        18        0
-"\x6" "ELSEIF\0\x1\xFF\x13\0"   // ELSEIF       0         1       0xFF        19        0
-"\x4" "ELSE\0\x1\xFF\x13\0"     // ELSE         0         1       0xFF        19        0
-"\x5" "ENDIF\0\x1\xFF\x14\0"    // ENDIF        0         1       0xFF        20        0
-"\x4" "COND\0\x1\xFF\x15\0"     // COND         0         1       0xFF        21        0
-"\x6NOCOND\0\x1\xFF\x16\0"     // NOCOND       0         1       0xFF        22        0
-"\x3ORG\0\0\xFF\x17\xE"         // ORG          0         0       0xFF        23        14
-"\x9SMSHEADER\0\0\xFF\x18\xF"   // SMSHEADER    0         0       0xFF        24        15
-"\x7MACHINE\0\0\xFF\x19\x10";   // MACHINE      0         0       0xFF        25        16OCOND       0         1       0xFF        23        0
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Woverlength-strings"
+static byte optTable[] =            /* name      tokenId   primary controlId   controlVal primaryid*/
+"\x5PRINT\0\0\xFF\x7\0"         /* PRINT        0         0       0xFF        7         0*/
+"\x7NOPRINT\0\0\xFF\x8\0"       /* NOPRINT      0         0       0xFF        8         0*/
+"\x4LIST\x3\x1\0\0\0"           /* LIST         L_LIST    1       0           0         0*/
+"\x6NOLIST\x4\x1\0\0\0"         /* NOLIST       L_NOLIST  1       0           0         0*/
+"\x4" "CODE\x5\x1\0\0\0"        /* CODE         L_CODE    1       0           0         0*/
+"\x6NOCODE\x6\x1\0\0\0"         /* NOCODE       L_NOCODE  1       0           0         0*/
+"\x4XREF\0\0\x1\x1\x1"          /* XREF         0         0       1           1         1*/
+"\x6NOXREF\0\0\x1\0\x1"         /* NOXREF       0         0       1           0         1*/
+"\x7SYMBOLS\0\0\x2\x1\x2"       /* SYMBOLS      0         0       2           1         2*/
+"\x9NOSYMBOLS\0\0\x2\0\x2"      /* NOSYMBOLS    0         0       2           0         2*/
+"\x5" "DEBUG\0\0\x3\x1\x3"      /* DEBUG        0         0       3           1         3*/
+"\x7NODEBUG\0\0\x3\0\x3"        /* NODEBUG      0         0       3           0         3*/
+"\x6PAGING\0\0\x4\x1\x4"        /* PAGING       0         0       4           1         4*/
+"\x8NOPAGING\0\0\x4\0\x4"       /* NOPAGING     0         0       4           0         4*/
+"\xAPAGELENGTH\0\0\xFF\0\x5"    /* PAGELENGTH   0         0       0xFF        0         5*/
+"\x9PAGEWIDTH\0\0\xFF\x1\x6"    /* PAGEWIDTH    0         0       0xFF        1         6*/
+"\x4" "DATE\0\0\xFF\x2\x7"      /* DATE         0         0       0xFF        2         7*/
+"\x5TITLE\0\0\xFF\x3\x8"        /* TITLE        0         0       0xFF        3         8*/
+"\x5" "EJECT\x7\x1\0\0\0"       /* EJECT        L_EJECT   1       0           0         0*/
+"\xALEFTMARGIN\0\x1\xFF\x4\0"   /* LEFTMARGIN   0         1       0xFF        4         0*/
+"\x6OBJECT\0\0\xFF\x5\x9"       /* OBJECT       0         0       0xFF        5         9*/
+"\x8NOOBJECT\0\0\xFF\x9\x9"     /* NOOBJECT     0         0       0xFF        9         9*/
+"\x8OPTIMIZE\0\0\x6\x1\xA"      /* OPTIMIZE     0         0       6           1         10*/
+"\xANOOPTIMIZE\0\0\x6\0\xA"     /* NOOPTIMIZE   0         0       6           0         10*/
+"\x7INCLUDE\0\x1\xFF\x6\0"      /* INCLUDE      0         1       0xFF        6         0*/
+"\x9INTVECTOR\0\0\xFF\xA\xC"    /* INTVECTOR    0         0       0xFF        10        12*/
+"\xBNOINTVECTOR\0\0\xFF\xB\xC"  /* NOINTVECTOR  0         0       0xFF        11        12*/
+"\x5IXREF\0\0\xFF\xC\xD"        /* IXREF        0         0       0xFF        12        13*/
+"\x7NOIXREF\0\0\xFF\xD\xD"      /* NOIXREF      0         0       0xFF        13        13*/
+"\x4SAVE\0\x1\xFF\xE\0"         /* SAVE         0         1       0xFF        14        0*/
+"\x7RESTORE\0\x1\xFF\xF\0"     /* RESTORE      0         1       0xFF        15        0*/
+"\x3SET\0\x1\xFF\x10\0"         /* SET          0         1       0xFF        16        0*/
+"\x5RESET\0\x1\xFF\x11\0"       /* RESET        0         1       0xFF        17        0*/
+"\x2IF\0\x1\xFF\x12\0"          /* IF           0         1       0xFF        18        0*/
+"\x6" "ELSEIF\0\x1\xFF\x13\0"   /* ELSEIF       0         1       0xFF        19        0*/
+"\x4" "ELSE\0\x1\xFF\x13\0"     /* ELSE         0         1       0xFF        19        0*/
+"\x5" "ENDIF\0\x1\xFF\x14\0"    /* ENDIF        0         1       0xFF        20        0*/
+"\x4" "COND\0\x1\xFF\x15\0"     /* COND         0         1       0xFF        21        0*/
+"\x6NOCOND\0\x1\xFF\x16\0"     /* NOCOND       0         1       0xFF        22        0*/
+"\x3ORG\0\0\xFF\x17\xE"         /* ORG          0         0       0xFF        23        14*/
+"\x9SMSHEADER\0\0\xFF\x18\xF"   /* SMSHEADER    0         0       0xFF        24        15*/
+"\x7MACHINE\0\0\xFF\x19\x10";   /* MACHINE      0         0       0xFF        25        16OCOND       0         1       0xFF        23        0*/
+#pragma GCC diagnostic pop
 
 static byte ebadTail[] = "ILLEGAL COMMAND TAIL SYNTAX OR VALUE";
 static byte ebadcontrol[] = "UNRECOGNIZED CONTROL IN COMMAND TAIL";
 
-byte primaryCtrlSeen[16];   // C defaults to all false
+byte primaryCtrlSeen[16];   /* C defaults to all false*/
 static struct {
     byte code;
     byte list;
@@ -117,13 +120,13 @@ static word skippingIfDepth;
 
 static tknflags_t *tknFlagsP;
 
-// NxtCh()
-// on input curChP points to current char and chrClass is set to the correspondingly
-//
-// if more chars on line returns next char - converting to uppercase
-// and converting none printable chars to space
-// end of line is at CR and if on command line also & the continuation marker
-// also sets chrClass
+/* NxtCh()*/
+/* on input curChP points to current char and chrClass is set to the correspondingly*/
+/**/
+/* if more chars on line returns next char - converting to uppercase*/
+/* and converting none printable chars to space*/
+/* end of line is at CR and if on command line also & the continuation marker*/
+/* also sets chrClass*/
 
 
 static void NxtCh()
@@ -131,7 +134,7 @@ static void NxtCh()
     if (chrClass == CC_NEWLINE)
         return;
     curChP++;
-    if (*curChP == CR || (offFirstChM1 != 0 && *curChP == '&')) // end of line or & on the command line
+    if (*curChP == CR || (offFirstChM1 != 0 && *curChP == '&')) /* end of line or & on the command line*/
         chrClass = CC_NEWLINE;
     else if ((chrClass = cClass[*curChP]) == CC_NONPRINT)
         *curChP = ' ';
@@ -140,7 +143,7 @@ static void NxtCh()
 
 static void BadCmdTail(byte err)
 {
-    if (offFirstChM1 != 0)      // processing command line
+    if (offFirstChM1 != 0)      /* processing command line*/
         Fatal(ebadTail, Length(ebadTail));
     else
         SyntaxError(err);
@@ -150,16 +153,16 @@ static void BadCmdTail(byte err)
 static void UnknownCtrl()
 {
 
-    if (offFirstChM1 != 0)      // processing command line
+    if (offFirstChM1 != 0)      /* processing command line*/
         Fatal(ebadcontrol, Length(ebadcontrol));
     else
         SyntaxError(ERR9);  /* INVALID CONTROL */
 }
 
 
-static void SkipWhite()     // also skips non print characters
+static void SkipWhite()     /* also skips non print characters*/
 {
-    while (*curChP == ' ' || *curChP == '\t')   // tabs are whitespace
+    while (*curChP == ' ' || *curChP == '\t')   /* tabs are whitespace*/
         NxtCh();
 }
 
@@ -248,7 +251,7 @@ static void AcceptFileName()
             memcpy(optFileName, optStrValP, tknLen);
             optFileName[NAME_SLOT] = 0;
             optStrValP = optFileName;
-            tknLen = tknLen + 1;    // include trailing space
+            tknLen = tknLen + 1;    /* include trailing space*/
         }
         AcceptRP();
     }
@@ -258,7 +261,7 @@ static void AcceptFileName()
 static word Asc2Num(pointer firstChP, pointer lastChP, byte radix)
 {
     word num;
-    unsigned trial;  // use unsigned (>= 32 bit) to smiplify test for overflow
+    unsigned trial;  /* use unsigned (>= 32 bit) to smiplify test for overflow*/
     byte digit;
 
     if (lastChP < firstChP || radix == 0)
@@ -274,7 +277,7 @@ static word Asc2Num(pointer firstChP, pointer lastChP, byte radix)
             return 0xffff;
         if (digit >= radix)
             return 0xffff;
-//        if ((trial = num * radix + digit) < digit || ((word)(num * radix + digit) - digit) / radix != num)
+/*        if ((trial = num * radix + digit) < digit || ((word)(num * radix + digit) - digit) / radix != num)*/
           if ((trial = num * radix + digit) > 0xffff)
             return 0xffff;
         num = (word)trial;
@@ -369,8 +372,8 @@ static void ParseId(byte maxLen)
     optStrValP = &pstr[1];
     tknLen = 0;
     SkipWhite();
-    if (chrClass == CC_HEXCHAR || chrClass == CC_ALPHA)     // A-Z
-        while (chrClass <= CC_ALPHA || chrClass == CC_DOLLAR) { // 0-9 A-Z $
+    if (chrClass == CC_HEXCHAR || chrClass == CC_ALPHA)     /* A-Z*/
+        while (chrClass <= CC_ALPHA || chrClass == CC_DOLLAR) { /* 0-9 A-Z $*/
             if (chrClass != CC_DOLLAR && tknLen <= maxLen) {
                 if ('a' <= *curChP && *curChP <= 'z')
                     pstr[tknLen + 1] = *curChP & 0x5f;
@@ -415,8 +418,8 @@ static void GetVar()
     FindScopedInfo(1);
 }
 
-// return logical operator
-// none (0), OR (1), AND (2), XOR (3), bad (4)
+/* return logical operator*/
+/* none (0), OR (1), AND (2), XOR (3), bad (4)*/
 static byte GetLogical()
 {
     ParseId(3);
@@ -438,8 +441,8 @@ static byte GetLogical()
     return 4;
 }
 
-// returns test operation
-// = (1), < (2), <= (3), > (4), >= (5), <> (6)
+/* returns test operation*/
+/* = (1), < (2), <= (3), > (4), >= (5), <> (6)*/
 static byte GetTest()
 {
     byte test;
@@ -464,7 +467,7 @@ static byte GetTest()
     return test;
 }
 
-static byte ChkNot()    // checks for potentially multiple NOT prefixes
+static byte ChkNot()    /* checks for potentially multiple NOT prefixes*/
 {
     byte notStatus;
     pointer tmp;
@@ -489,22 +492,22 @@ static word GetIfVal()
     chrClass = 0;
     NxtCh();
     SkipWhite();
-    if (chrClass < CC_HEXCHAR) {    // starts with a digit
+    if (chrClass < CC_HEXCHAR) {    /* starts with a digit*/
         curChP = curChP - 1;
         val = ParseNum();
         if (val > 255)
             BadCmdTail(ERR186); /* INVALID CONDITIONAL COMPILATION CONSTANT, TOO LARGE */
         return Low(val);
     } else {
-        GetVar();                   // variable
+        GetVar();                   /* variable*/
         if (curInfoP == BADINFO) {
             BadCmdTail(ERR180); /* MISSING OF INVALID CONDITIONAL COMPILATION PARAMETER */
             SkipToRPARorEOL();
-            return 256;             // error value
+            return 256;             /* error value*/
         } else if (curInfoP == 0)
-            return 0;               // default to false if name not defined
+            return 0;               /* default to false if name not defined*/
         else
-            return GetCondFlag();   // else return current value
+            return GetCondFlag();   /* else return current value*/
     }
 }
 
@@ -521,15 +524,15 @@ static bool ParseIfCond()
     while ((1)) {
         not1 = ChkNot();
         val1 = GetIfVal();
-        if (val1 > 255)         // illegal name
+        if (val1 > 255)         /* illegal name*/
             return true;
 
         relOp = GetTest();
-        if (relOp > 0) {        // we have a rel op
-            not2 = ChkNot();    // check for not prefixes
+        if (relOp > 0) {        /* we have a rel op*/
+            not2 = ChkNot();    /* check for not prefixes*/
             val2 = GetIfVal();
             if (val2 > 255)
-                return true;    // illegal name
+                return true;    /* illegal name*/
             val2 = not2 ^ val2;
             switch (relOp) {
             case 1: val1 = val1 == val2 ? 0xff : 0; break;
@@ -543,7 +546,7 @@ static bool ParseIfCond()
         val1 = (not1 ^ val1) & andFactor;
         andFactor = 0xff;
         switch (GetLogical()) {
-        case 0: // apply final OR/XOR and convert to bool using PLM rule
+        case 0: /* apply final OR/XOR and convert to bool using PLM rule*/
             return ((val1 | orFactor) ^ xorFactor) & 1;
         case 1:
             orFactor = (val1 | orFactor) ^ xorFactor;
@@ -554,7 +557,7 @@ static bool ParseIfCond()
             xorFactor = (val1 | orFactor) ^ xorFactor;
             orFactor = 0;
             break;
-        case 4: return true;        // bad so assume true
+        case 4: return true;        /* bad so assume true*/
         }
     }
 }
@@ -586,7 +589,7 @@ static void OptDate()
     SetDate(optStrValP, tknLen);
 }
 
-// promoted to file level
+/* promoted to file level*/
 static bool LocalSetTitle()
 {
     byte len;
@@ -680,7 +683,7 @@ static void OptObject()
 
 static void OptInclude()
 {
-    AcceptFileName();       // ���뢠�� ��� ���� � optFileName
+    AcceptFileName();       /* ï¿½ï¿½ï¿½ë¢ ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½î¤  ï¿½ optFileName*/
     if (tknLen == 0) {
         BadCmdTail(ERR15);  /* MISSING INCLUDE CONTROL PARAMETER */
         return;
@@ -898,11 +901,11 @@ static void OptSetReset(bool isSet)
 static void OptIf()
 {
     ifDepth++;
-    if (!ParseIfCond()) {   // if not true so skip
+    if (!ParseIfCond()) {   /* if not true so skip*/
         skippingCOND = true;
         inIFpart = true;
-        skippingIfDepth = ifDepth;    // record depth for unwind
-        if (!COND)          // if COND false and currently listing - surpress listing
+        skippingIfDepth = ifDepth;    /* record depth for unwind*/
+        if (!COND)          /* if COND false and currently listing - surpress listing*/
             if (LIST)
                 WrByte(L_NOLIST);
     }
@@ -910,7 +913,7 @@ static void OptIf()
 
 static void OptElseElseIf()
 {
-    if (ifDepth == 0)      // no corresponding if!!
+    if (ifDepth == 0)      /* no corresponding if!!*/
         BadCmdTail(ERR182); /* MISPLACED else or ELSEIF OPTION */
     else {
         skippingCOND = true;
@@ -928,7 +931,7 @@ static void OptElseElseIf()
 
 static void OptEndIf()
 {
-    if (ifDepth == 0)       // no if
+    if (ifDepth == 0)       /* no if*/
         BadCmdTail(ERR183); /* MISPLACED ENDIF OPTION */
     else
         ifDepth--;
@@ -1027,14 +1030,14 @@ static void ParseControl()
                     primaryCtrlSeen[tknFlagsP->primaryId] = true;
             }
 
-            if (tknFlagsP->controlId != 0xFF)       // simple control
+            if (tknFlagsP->controlId != 0xFF)       /* simple control*/
             {
-                if (tknFlagsP->tokenId == 0)        // simple update to control value only
+                if (tknFlagsP->tokenId == 0)        /* simple update to control value only*/
                     controls[tknFlagsP->controlId] = tknFlagsP->controlVal;
                 else {
-                    // write control to lexical stream
+                    /* write control to lexical stream*/
                     WrByte(tknFlagsP->tokenId);
-                    if (tknFlagsP->tokenId == L_CODE)       // update values for CODE and LIST
+                    if (tknFlagsP->tokenId == L_CODE)       /* update values for CODE and LIST*/
                         CODE = true;
                     else if (tknFlagsP->tokenId == L_NOCODE)
                         CODE = false;
@@ -1044,7 +1047,7 @@ static void ParseControl()
                         LIST = false;
                 }
             } else {
-                ParseControlExtra();      // not a simple control do further processing
+                ParseControlExtra();      /* not a simple control do further processing*/
             }
         }
     }
@@ -1055,7 +1058,7 @@ void ParseControlLine(pointer pch)
     curChP = pch;
     chrClass = 0;
     ixiGiven = objGiven = lstGiven = false;
-    NxtCh();        // skip $ or to first char of current cmd line string
+    NxtCh();        /* skip $ or to first char of current cmd line string*/
 
     while (1) {
         SkipWhite();
@@ -1081,18 +1084,18 @@ static void ChkEndSkipping(pointer pch)
         NxtCh();
         SkipWhite();
         GetToken();
-        if (tknLen == 2 && Strncmp(optStrValP, (pointer)"IF", 2) == 0)   // nested IF
+        if (tknLen == 2 && Strncmp(optStrValP, (pointer)"IF", 2) == 0)   /* nested IF*/
             ifDepth++;
         else if (tknLen == 5 && Strncmp(optStrValP, (pointer)"ENDIF", 5) == 0) {
-            if (--ifDepth < skippingIfDepth)                  // end of skipping
+            if (--ifDepth < skippingIfDepth)                  /* end of skipping*/
                 skippingCOND = false;
-        } else if (skippingIfDepth == ifDepth && inIFpart) {  // else/elseif at same level as initial IF
+        } else if (skippingIfDepth == ifDepth && inIFpart) {  /* else/elseif at same level as initial IF*/
             if (tknLen == 4 && Strncmp(optStrValP, (pointer)"ELSE", 4) == 0)
-                skippingCOND = false;                         // else so now not skipping
+                skippingCOND = false;                         /* else so now not skipping*/
             else if (tknLen == 6 && Strncmp(optStrValP, (pointer)"ELSEIF", 6) == 0)
-                skippingCOND = !ParseIfCond();                // still skipping if condition false
+                skippingCOND = !ParseIfCond();                /* still skipping if condition false*/
         }
-        if (!skippingCOND)          // no longer skipping so record any change of listing status
+        if (!skippingCOND)          /* no longer skipping so record any change of listing status*/
             if (!COND)
                 if (LIST)
                     WrByte(L_LIST);
@@ -1100,7 +1103,7 @@ static void ChkEndSkipping(pointer pch)
 }
 
 
-// converted from plm0c.asm
+/* converted from plm0c.asm*/
 bool trunc;
 
 void GNxtCh()
@@ -1112,8 +1115,8 @@ void GNxtCh()
 }
 
 
-// get next char into *inChrP; the source is read as-is, byte for byte
-// (char is 0x81 on EOF; a CR is just whitespace to the scanner, see cClass)
+/* get next char into *inChrP; the source is read as-is, byte for byte*/
+/* (char is 0x81 on EOF; a CR is just whitespace to the scanner, see cClass)*/
 static byte InGetC()
 {
     byte c;
@@ -1122,9 +1125,9 @@ static byte InGetC()
         offCurCh = 0;
         ReadF(&srcFil, inbuf, 512, &offLastCh);
         if (offLastCh == 0) {
-            return *inChrP = ISISEOF;       // EOF
+            return *inChrP = ISISEOF;       /* EOF*/
         } else
-            offLastCh--;    // base from 0
+            offLastCh--;    /* base from 0*/
     } else
         offCurCh++;
     c = inbuf[offCurCh];
@@ -1136,37 +1139,37 @@ static byte InGetC()
 
 static void RSrcLn()
 {
-    byte i = 127;               // max chars;
+    byte i = 127;               /* max chars;*/
 
     for (;;) {
         if (*inChrP == '\n' || *inChrP == ISISEOF)
-            return;     // got a line (or eof)
-        if (--i == 0)   // not reached line limit
+            return;     /* got a line (or eof)*/
+        if (--i == 0)   /* not reached line limit*/
             break;
         inChrP++;
         InGetC();
     }
-    trunc = true;       // oops too long
-    while (InGetC() != '\n' && *inChrP != ISISEOF)      // junk rest of long line
+    trunc = true;       /* oops too long*/
+    while (InGetC() != '\n' && *inChrP != ISISEOF)      /* junk rest of long line*/
         ;
 }
 
 
 static void GetSrcLine()
 {
-    WriteLineInfo();        // make sure linfo is written
+    WriteLineInfo();        /* make sure linfo is written*/
     inChrP = lineBuf;
     InGetC();
     if (*inChrP == ISISEOF)     /* eof */
         return;
-    trunc = false;          // reset truncation flag
-    RSrcLn();               // get line
-    *inChrP++ = '\r';       // add cr lf
+    trunc = false;          /* reset truncation flag*/
+    RSrcLn();               /* get line*/
+    *inChrP++ = '\r';       /* add cr lf*/
     *inChrP = '\n';
-    inChrP = lineBuf;       // point to start
-    linfo.lineCnt++;        // account for new line
-    linfo.stmtCnt = linfo.blkCnt = 0;   // no stmt or blkcnt for this line yet
-    lineInfoToWrite = true; // note linfo needs to be written
+    inChrP = lineBuf;       /* point to start*/
+    linfo.lineCnt++;        /* account for new line*/
+    linfo.stmtCnt = linfo.blkCnt = 0;   /* no stmt or blkcnt for this line yet*/
+    lineInfoToWrite = true; /* note linfo needs to be written*/
 }
 
 
@@ -1179,38 +1182,38 @@ static void GetCodeLine()
     while (1) {
         GetSrcLine();
         if (*inChrP != ISISEOF) {
-            startOfLine = inChrP + LEFTMARGIN - 1;  // skip over leftmargin (tabs are 1 char !!)
+            startOfLine = inChrP + LEFTMARGIN - 1;  /* skip over leftmargin (tabs are 1 char !!)*/
             while (inChrP < startOfLine) {
                 if (*inChrP == '\r')
-                    return;                         // effectively a blank line
+                    return;                         /* effectively a blank line*/
                 inChrP = inChrP + 1;
             }
-            if (skippingCOND)               // is skipping check to see if finished
+            if (skippingCOND)               /* is skipping check to see if finished*/
                 ChkEndSkipping(inChrP);
-            else if (*inChrP == '$') {      // control line
-                WrByte(L_STMTCNT);          // note zero stmts on this line
+            else if (*inChrP == '$') {      /* control line*/
+                WrByte(L_STMTCNT);          /* note zero stmts on this line*/
                 WrWord(0);
                 if (trunc) {
                     SyntaxError(ERR86); /* LIMIT EXCEEDED: SOURCE LINE LENGTH */
                     trunc = false;
                 }
-                ParseControlLine(inChrP);   // process controls
+                ParseControlLine(inChrP);   /* process controls*/
             } else {
-                isNonCtrlLine = true;       // first none control line (even a comment) stops primary controls
-                return;                     // we have a line
+                isNonCtrlLine = true;       /* first none control line (even a comment) stops primary controls*/
+                return;                     /* we have a line*/
             }
-        } else if (srcFileIdx < 11) {       // EOF at end of main file
-            if (ifDepth != 0)               // oops we are nested (error code seems to be incorrect)
+        } else if (srcFileIdx < 11) {       /* EOF at end of main file*/
+            if (ifDepth != 0)               /* oops we are nested (error code seems to be incorrect)*/
                 SyntaxError(ERR188);        /* MISPLACED RESTORE OPTION */
-            inChrP = (pointer)"/*'/**/EOF   ";       // string to make sure any comments, strings are closed and EOF
+            inChrP = (pointer)"/*'/**/EOF   ";       /* string to make sure any comments, strings are closed and EOF*/
             return;
         } else {
-            CloseF(&srcFil);                // close nested file & reload caller file at saved position
+            CloseF(&srcFil);                /* close nested file & reload caller file at saved position*/
             srcFileIdx = srcFileIdx - SRC_ENTRY_WORDS;
             InitF(&srcFil, (pointer)"SOURCE", (pointer)&srcFileTable[srcFileIdx]);
             OpenF(&srcFil, 1);
             SeekF(&srcFil, (loc_t *)&srcFileTable[srcFileIdx + SRC_LOC_OFF]);
-            offCurCh = offLastCh;           // force buffer reload
+            offCurCh = offLastCh;           /* force buffer reload*/
         }
     }
 }
@@ -1219,13 +1222,13 @@ static void GetLin()
 {
     word tmp;
 
-    if (macroDepth != 0) {      // last line was a nested lit expansion
+    if (macroDepth != 0) {      /* last line was a nested lit expansion*/
         tmp = curInfoP;
         curInfoP = curMacroInfoP;
-        SetType(LIT_T);         // reset info entry to LIT_T from MACRO_T
-        curMacroInfoP = ptr2Off(macroPtrs[macroDepth + 1]); // get the caller lit's infoP
-        inChrP = macroPtrs[macroDepth]; // get the curent loc in the expansion
-        macroDepth -= 2;    // prep for next line
+        SetType(LIT_T);         /* reset info entry to LIT_T from MACRO_T*/
+        curMacroInfoP = ptr2Off(macroPtrs[macroDepth + 1]); /* get the caller lit's infoP*/
+        inChrP = macroPtrs[macroDepth]; /* get the curent loc in the expansion*/
+        macroDepth -= 2;    /* prep for next line*/
         curInfoP = tmp;
     } else
         GetCodeLine();
