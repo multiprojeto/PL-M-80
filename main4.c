@@ -175,10 +175,10 @@ void Sub_423C()
 
 word Start4()
 {
-// rec24_2 is has different seg c.f. plm3a.c
-    offCurCh = offLastCh;       // ¢ëáâ ¢«ï¥¬ ¡ãä¥à ¯®«­®áâìî áç¨â ­­ë¬
-    ((rec_t *)rec24_1)->val[0] = 2; // data seg
-    ((rec_t *)rec24_2)->val[0] = 3; // stack seg
+/* rec24_2 is has different seg c.f. plm3a.c*/
+    offCurCh = offLastCh;       /* Â¢Ã«Ã¡Ã¢Â Â¢Â«Ã¯Â¥Â¬ Â¡Ã£Ã¤Â¥Ã  Â¯Â®Â«Â­Â®Ã¡Ã¢Ã¬Ã® Ã¡Ã§Â¨Ã¢Â Â­Â­Ã«Â¬*/
+    ((rec_t *)rec24_1)->val[0] = 2; /* data seg*/
+    ((rec_t *)rec24_2)->val[0] = 3; /* stack seg*/
 
     if (setjmp(exception) == 0)
     {
@@ -196,13 +196,13 @@ word Start4()
     }
     Sub_423C();
     if (IXREF)
-        return 5; // Chain(overlay5);
+        return 5; /* Chain(overlay5);*/
     if (PRINT)
     {
         if (XREF || SYMBOLS)
-            return 5; // Chain(overlay5);
+            return 5; /* Chain(overlay5);*/
         else
             LstModuleInfo();
     }
-    return 254;       // § ¢¥àè ¥¬ ¯à®£à ¬¬ã
+    return 254;       /* Â§Â Â¢Â¥Ã Ã¨Â Â¥Â¬ Â¯Ã Â®Â£Ã Â Â¬Â¬Ã£*/
 }
