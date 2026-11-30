@@ -27,33 +27,33 @@
 #include <setjmp.h>
 
 word wAF54[] = {
-    0x11B, 0x14B, 0x12B, 0x12B, 0x11B, 0x14B,  0x60,  0x60,   //   0
-     0x62,  0x62,  0x5B,  0x62,   0xB, 0x1E4, 0x1E7, 0x1E8,   //   8
-    0x1EE, 0x1F1,  0x8D,  0xCF, 0x10B,   0xE,  0x12,  0x14,   //  16
-     0xEB,  0xEB,  0xEB,  0xA9,  0x9A,  0x96,  0xA1,  0x69,   //  24
-     0x68,  0x70,  0x76,  0x90,  0xEB, 0x10B, 0x15B, 0x18B,   //  32
-    0x1BB, 0x19B, 0x17B, 0x16B,  0x58,  0x19,  0x20,  0x27,   //  40
-     0x19,  0x20,  0x27,  0x16,  0x17,  0x18,  0x16,  0x17,   //  48
-     0x18,   0xA,  0x38,  0x3E,  0x67,  0x2A,     6,   0xC,   //  56
-    0x1DE,  0x80,  0x43,  0x45,  0x47, 0x1DB,  0x49,  0xC9,   //  64
-     0xCD,  0xCE,  0xB7,  0xBA,  0xBD,  0x41,  0x42,  0x44,   //  72
-     0x46,  0x48,  0x4A,  0x4B,  0x4C,  0x41,  0x42,  0x44,   //  80
-     0x46,  0x48,  0x4A,  0x4B,  0x4C,  0x7C,  0x42,  0x44,   //  88
-     0x46,  0x48,  0x48,  0x46,  0x44,  0x42,  0x7C,  0x42,   //  96
-     0x44,  0x46,  0x48,  0x48,  0x46,  0x44,  0x42,  0x4F,   // 104
-     0x42,  0x44,  0x46,  0x48,  0x4A,  0x4D,  0x4E,  0x57,   // 112
-     0x50,  0x51,  0x52,  0x53,  0x54,  0x55,  0x56,  0xC0,   // 120
-     0xC3,  0xC6,  0xCF, 0x1DC,     0,     0 };               // 128
+    0x11B, 0x14B, 0x12B, 0x12B, 0x11B, 0x14B,  0x60,  0x60,   /*   0*/
+     0x62,  0x62,  0x5B,  0x62,   0xB, 0x1E4, 0x1E7, 0x1E8,   /*   8*/
+    0x1EE, 0x1F1,  0x8D,  0xCF, 0x10B,   0xE,  0x12,  0x14,   /*  16*/
+     0xEB,  0xEB,  0xEB,  0xA9,  0x9A,  0x96,  0xA1,  0x69,   /*  24*/
+     0x68,  0x70,  0x76,  0x90,  0xEB, 0x10B, 0x15B, 0x18B,   /*  32*/
+    0x1BB, 0x19B, 0x17B, 0x16B,  0x58,  0x19,  0x20,  0x27,   /*  40*/
+     0x19,  0x20,  0x27,  0x16,  0x17,  0x18,  0x16,  0x17,   /*  48*/
+     0x18,   0xA,  0x38,  0x3E,  0x67,  0x2A,     6,   0xC,   /*  56*/
+    0x1DE,  0x80,  0x43,  0x45,  0x47, 0x1DB,  0x49,  0xC9,   /*  64*/
+     0xCD,  0xCE,  0xB7,  0xBA,  0xBD,  0x41,  0x42,  0x44,   /*  72*/
+     0x46,  0x48,  0x4A,  0x4B,  0x4C,  0x41,  0x42,  0x44,   /*  80*/
+     0x46,  0x48,  0x4A,  0x4B,  0x4C,  0x7C,  0x42,  0x44,   /*  88*/
+     0x46,  0x48,  0x48,  0x46,  0x44,  0x42,  0x7C,  0x42,   /*  96*/
+     0x44,  0x46,  0x48,  0x48,  0x46,  0x44,  0x42,  0x4F,   /* 104*/
+     0x42,  0x44,  0x46,  0x48,  0x4A,  0x4D,  0x4E,  0x57,   /* 112*/
+     0x50,  0x51,  0x52,  0x53,  0x54,  0x55,  0x56,  0xC0,   /* 120*/
+     0xC3,  0xC6,  0xCF, 0x1DC,     0,     0 };               /* 128*/
      /* wB05C & wB05E assumed at end */
 
 
-//static byte tx2Buf[512]; use larger buf in main6.c
-// static byte tx1Buf[512]; use larger buffer in plm0a.c
-word cfCmdBuf[5];               // ���� ��� �ନ஢���� CF-��᫥����⥫쭮�⥩
+/*static byte tx2Buf[512]; use larger buf in main6.c*/
+/* static byte tx1Buf[512]; use larger buffer in plm0a.c*/
+word cfCmdBuf[5];               /* Â¡Ã£Ã¤Â¥Ã  Â¤Â«Ã¯ Ã¤Â®Ã Â¬Â¨Ã Â®Â¢Â Â­Â¨Ã¯ CF-Â¯Â®Ã¡Â«Â¥Â¤Â®Â¢Â Ã¢Â¥Â«Ã¬Â­Â®Ã¡Ã¢Â¥Â©*/
 offset_t blkCurInfo[20];
-word stackPC[20];               // �⥪ pc (programm counter)
+word stackPC[20];               /* Ã¡Ã¢Â¥Âª pc (programm counter)*/
 word wB4B0[20];
-word stackSP[20];               // �⥪ SP
+word stackSP[20];               /* Ã¡Ã¢Â¥Âª SP*/
 byte extProcId[20];
 byte procChainNext[20];
 word wB528[10];
@@ -64,7 +64,7 @@ byte tx2Aux2b[255];
 word tx2op1[255];
 word tx2op2[255];
 word tx2op3[255] = {0, 0, 0, 0};
-word tx2Auxw[255] = {0, 1};     // ������⢮ 㯮������� ��६����� ��� �᫠ � ����� �����???
+word tx2Auxw[255] = {0, 1};     /* ÂªÂ®Â«Â¨Ã§Â¥Ã¡Ã¢Â¢Â® Ã£Â¯Â®Â¬Â¨Â­Â Â­Â¨Â© Â¯Â¥Ã Â¥Â¬Â¥Â­Â­Â®Â© Â¨Â«Â¨ Ã§Â¨Ã¡Â«Â  Â¢ Â®Â¤Â­Â®Â¬ Â¡Â«Â®ÂªÂ¥???*/
 byte bC045[9];
 byte bC04E[9];
 bool boC057[9];
@@ -77,9 +77,9 @@ word wC096[9];
 byte bC0A8[9];
 byte bC0B1;
 byte bC0B2;
-byte curTx2aux1b[2];    // aub1b ��� ������� ��ࠬ��� ���࠭�� (�� ������� CF)
-byte curTx2aux2b[2];    // aub2b ��� ������� ��ࠬ��� ���࠭�� (�� ������� CF)
-byte curOpParams[2];    // ��ࠬ���� ���࠭�� (op1 & op2) (�� ������� CF)
+byte curTx2aux1b[2];    /* aub1b Â¤Â«Ã¯ ÂªÂ Â¦Â¤Â®Â£Â® Â¯Â Ã Â Â¬Â¥Ã¢Ã Â  Â®Â¯Â¥Ã Â Â­Â¤Â  (Â­Â  Â£Â¥Â­Â¥Ã Â Ã¢Â®Ã Â¥ CF)*/
+byte curTx2aux2b[2];    /* aub2b Â¤Â«Ã¯ ÂªÂ Â¦Â¤Â®Â£Â® Â¯Â Ã Â Â¬Â¥Ã¢Ã Â  Â®Â¯Â¥Ã Â Â­Â¤Â  (Â­Â  Â£Â¥Â­Â¥Ã Â Ã¢Â®Ã Â¥ CF)*/
+byte curOpParams[2];    /* Â¯Â Ã Â Â¬Â¥Ã¢Ã Ã« Â®Â¯Â¥Ã Â Â­Â¤Â  (op1 & op2) (Â­Â  Â£Â¥Â­Â¥Ã Â Ã¢Â®Ã Â¥ CF)*/
 byte bC0B9[2];
 byte bC0BB[2];
 byte bC0BD[2];
@@ -88,12 +88,12 @@ byte bC0C1[2];
 byte bC0C3[125];
 byte bC140[125];
 byte bC1BD = 0;
-byte tx2qp;             // ������ ��� ����� � ����
-byte tx2lastPos = 4;    // ��᫥���� ������ � ����, �ਣ����� ��� ��ࠡ�⪨ ������
-byte tx2qEnd = 4;       // ������ ��᫥���� ��⠭��� ������ � ����
-word curPC = 0;         // ⥪�饥 ���祭�� ॣ���� "PC" (� ⥪�饬 �����)
-word parInStack = 0;    // ������⢮ �६����� ���祭��, ��࠭����� � �⥪�
-word curSP = 0;         // ⥪�饥 ���祭�� ॣ���� "SP" (� ⥪�饬 �����)
+byte tx2qp;             /* Â¯Â®Â§Â¨Ã¦Â¨Ã¯ Â¤Â«Ã¯ Â§Â Â¯Â¨Ã¡Â¨ Â¢ Â¡Ã£Ã¤Â¥Ã */
+byte tx2lastPos = 4;    /* Â¯Â®Ã¡Â«Â¥Â¤Â­Ã¯Ã¯ Â¯Â®Â§Â¨Ã¦Â¨Ã¯ Â¢ Â¡Ã£Ã¤Â¥Ã Â¥, Â¯Ã Â¨Â£Â®Â¤Â­Â Ã¯ Â¤Â«Ã¯ Â®Â¡Ã Â Â¡Â®Ã¢ÂªÂ¨ Â¤Â Â­Â­Ã«Ã¥*/
+byte tx2qEnd = 4;       /* Â¯Â®Â§Â¨Ã¦Â¨Ã¯ Â¯Â®Ã¡Â«Â¥Â¤Â­Â¨Ã¥ Ã¡Ã§Â¨Ã¢Â Â­Â­Ã«Ã¥ Â¤Â Â­Â­Ã«Ã¥ Â¢ Â¡Ã£Ã¤Â¥Ã Â¥*/
+word curPC = 0;         /* Ã¢Â¥ÂªÃ£Ã©Â¥Â¥ Â§Â­Â Ã§Â¥Â­Â¨Â¥ Ã Â¥Â£Â¨Ã¡Ã¢Ã Â  "PC" (Â¢ Ã¢Â¥ÂªÃ£Ã©Â¥Â¬ Â¡Â«Â®ÂªÂ¥)*/
+word parInStack = 0;    /* ÂªÂ®Â«Â¨Ã§Â¥Ã¡Ã¢Â¢Â® Â¢Ã Â¥Â¬Â¥Â­Â­Ã«Ã¥ Â§Â­Â Ã§Â¥Â­Â¨Â©, Ã¡Â®Ã¥Ã Â Â­Â¥Â­Â­Ã«Ã¥ Â¢ Ã¡Ã¢Â¥ÂªÂ¥*/
+word curSP = 0;         /* Ã¢Â¥ÂªÃ£Ã©Â¥Â¥ Â§Â­Â Ã§Â¥Â­Â¨Â¥ Ã Â¥Â£Â¨Ã¡Ã¢Ã Â  "SP" (Â¢ Ã¢Â¥ÂªÃ£Ã©Â¥Â¬ Â¡Â«Â®ÂªÂ¥)*/
 word wC1C7 = 0;
 byte blkSP = 0;
 byte blkOverCnt = 0;
@@ -102,15 +102,15 @@ bool boC1CC = false;
 bool boC1CD;
 bool eofSeen = false;
 word wC1CF = 0;
-byte curOp;                     // ⥪��� ������ T2
-byte curOpFlags;                // � �� 䫠��
+byte curOp;                     /* Ã¢Â¥ÂªÃ£Ã©Â Ã¯ Â®Â¯Â¥Ã Â Ã¦Â¨Ã¯ T2*/
+byte curOpFlags;                /* Â¨ Â¥Â¥ Ã¤Â«Â Â£Â¨*/
 byte padC1D3;
 byte curExtProcId = 1;
 byte procChainId = 0;
 bool boC1D8 = false;
 byte bC1D9;
 byte cfrag1;
-byte cfCmdBufPos;       // ������ � ���� cfCmdBuf[] �� ��� ����������
+byte cfCmdBufPos;       /* Â¯Â®Â§Â¨Ã¦Â¨Ã¯ Â¢ Â¡Ã£Ã¤Â¥Ã Â¥ cfCmdBuf[] Â¯Ã Â¨ Â¥Â£Â® Â§Â Â¯Â®Â«Â­Â¥Â­Â¨Â¨*/
 byte lenBufTx1;
 byte recBufTx1[34];
 byte bC209[] = {4, 5, 3, 2, 0, 1};
@@ -123,8 +123,8 @@ static void Sub_3F27()
 {
     byte emsg[] = "COMPILER ERROR: INSUFFICIENT MEMORY FOR CODE GENERATION";
 
-    // MEMORY = 0xC3BD;  // to align with ov2
-    // botMem = MEMORY + 256;
+    /* MEMORY = 0xC3BD;  // to align with ov2*/
+    /* botMem = MEMORY + 256;*/
     if (w3822 < botMem)
         Fatal(emsg, Length(emsg));
     CreatF(&tx1File, tx1Buf, 512, 2);
@@ -163,5 +163,5 @@ word Start2()
     }
     /* longjmp comes here */
     Sub_3F7D();
-    return 3; // Chain(overlay[3]);
+    return 3; /* Chain(overlay[3]);*/
 }
