@@ -108,4 +108,39 @@ P0034: PROCEDURE(M1, M2) ADDRESS PUBLIC;
     RETURN R;
 END P0034;
 
+/* ============================================================
+ * AVR Standard Library for Arduino-like applications
+ * Provides utility functions for AVR microcontrollers
+ * ============================================================ */
+
+/* P0095: 16-bit subtraction, X - Y -> result in Y.
+   Used for ADDRESS subtraction to avoid recursive CALL. */
+P0095: PROCEDURE(X, Y) ADDRESS PUBLIC;
+    DECLARE X ADDRESS;
+    DECLARE Y ADDRESS;
+    RETURN X - Y;
+END P0095;
+
+/* MIN: Return minimum of two 16-bit values
+   X = first operand, Y = second operand
+   Result in X
+*/
+MIN: PROCEDURE(X, Y) ADDRESS PUBLIC;
+    DECLARE X ADDRESS;
+    DECLARE Y ADDRESS;
+    IF X > Y THEN X = Y;
+    RETURN X;
+END MIN;
+
+/* MAX: Return maximum of two 16-bit values
+   X = first operand, Y = second operand
+   Result in X
+*/
+MAX: PROCEDURE(X, Y) ADDRESS PUBLIC;
+    DECLARE X ADDRESS;
+    DECLARE Y ADDRESS;
+    IF X < Y THEN X = Y;
+    RETURN X;
+END MAX;
+
 END AVRRT;
