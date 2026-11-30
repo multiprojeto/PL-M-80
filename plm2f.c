@@ -401,7 +401,7 @@ void Sub_87CB()
     curOpParams[1] = (byte)tx2op2[tx2qp];
     wC2AB = wAF54[curOp];
     wC2AD = wC2AB + b499B[curOp] - 1;
-    setAuxParams();                     // ��⠭�������� curTx2aux1/2[]
+    setAuxParams();                     /* ãáâ ­ ¢«¨¢ ¥¬ curTx2aux1/2[]*/
 
     while (1) {
         Sub_8DCD();     /*  OK */
@@ -435,7 +435,7 @@ void m2p3_doPROCEDURE()
         curInfoP = blkCurInfo[blkSP] = tx2op1[tx2qp] + botInfo;
         curExtProcId = GetProcId();
         curPC = 0;
-        EmitTopItem();       // ��࠭塞 � tx1 ��� �ଠ� T2_PROCEDURE...
-        makeEntryProc();     // ᮧ���� ��� �室� � ��楤��� (��࠭塞 ��ࠬ����)
+        EmitTopItem();       /* á®åà ­ï¥¬ ¢ tx1 ª®¤ ä®à¬ â  T2_PROCEDURE...*/
+        makeEntryProc();     /* á®§¤ ¥¬ ª®¤ ¢å®¤  ¢ ¯à®æ¥¤ãàã (á®åà ­ï¥¬ ¯ à ¬¥âàë)*/
     }
 }
