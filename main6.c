@@ -102,7 +102,7 @@ void Sub_404A()
     programErrCnt = linesRead = csegSize = 0;
 }
 
-void Sub_4149()     // similar to Sub_4201 in main3.c
+void Sub_4149()     /* similar to Sub_4201 in main3.c*/
 {
     topSymbol = localLabelsP - 3;
     curSymbolP = topSymbol - 1;
@@ -114,7 +114,7 @@ void Sub_4149()     // similar to Sub_4201 in main3.c
         Fread(&nmsFile, &b7ADA, 1);
     }
     botSymbol = curSymbolP + 4;
-    // botMem = botSymbol;
+    /* botMem = botSymbol;*/
 }
 
 
@@ -172,9 +172,9 @@ word Start6()
     if (PRINT || IXREF)
     {
         if (XREF ||  SYMBOLS || IXREF)
-            return 5; // Chain(&overlay5);
+            return 5; /* Chain(&overlay5);*/
         else
             LstModuleInfo();
     }
-    return 254;                 // �����蠥� �ணࠬ��
+    return 254;                 /* § ¢¥àè ¥¬ ¯à®£à ¬¬ã*/
 }
