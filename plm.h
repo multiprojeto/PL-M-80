@@ -92,17 +92,17 @@ enum {IOPEN = 0, ICLOSE = 1, IDELETE = 2, IREAD = 3, IWRITE = 4,
 
 
 /*
-  ������⢮ �㭪権 � PLM80.LIB, �ᯮ������ � ���ᨢ� helpersP
+  ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â¢® ï¿½ã­ªæ¨© ï¿½ PLM80.LIB, ï¿½á¯®ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ ï¿½ï¿½ï¿½á¨¢ï¿½ helpersP
 */
 #define NUM_INTERNAL_FUNCS 117
 
 /*
-  ���ᨬ��쭠� ����� ��ப� LITERALLY
+  ï¿½ï¿½ï¿½á¨¬ï¿½ï¿½ì­ ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½à®ªï¿½ LITERALLY
 */
 #define MAX_LIT_LENGTH 4096
 
 /*
-  ���ᨬ��쭮� ������⢮ ������⮢ � �������
+  ï¿½ï¿½ï¿½á¨¬ï¿½ï¿½ì­®ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â¢® ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â®¢ ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 */
 #define MAX_STRUC_ELEMS 256
 
@@ -210,9 +210,9 @@ enum {ATI_AHDR = 0, ATI_DHDR = 1, ATI_2 = 2, ATI_STRING = 3, ATI_DATA = 4,
     ATI_END = 5, ATI_EOF = 6};
 
 /* CF codes */
-/* �ᯮ������� ��ࠢ�� � T2_XXXX, ���⮬� ���祭�� �� ������
-   ���ᥪ�����, �� �᪫�祭��� ��砥�, ����� ��� T2_XXXX
-   ������� ��ॢ������ � CF_XXXX, ���ਬ�� Enable.
+/* ï¿½á¯®ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½à ¢ï¿½ï¿½ ï¿½ T2_XXXX, ï¿½ï¿½ï¿½â®¬ï¿½ ï¿½ï¿½ï¿½ç¥­ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+   ï¿½ï¿½ï¿½á¥ªï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½ ï¿½áª«ï¿½ç¥­ï¿½ï¿½ï¿½ ï¿½ï¿½ç ¥ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ T2_XXXX
+   ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½à¥¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ CF_XXXX, ï¿½ï¿½ï¿½à¨¬ï¿½ï¿½ Enable.
 */
 enum {CF_3 = 3, CF_POP = 4,
     CF_XTHL = 5, CF_STACKPTR = 6, CF_LXI = 7,
@@ -239,7 +239,7 @@ enum {CF_3 = 3, CF_POP = 4,
 enum { DO_PROC = 0, DO_LOOP = 1, DO_WHILE = 2, DO_CASE = 3, DO_FOR = 4, DO_REPEAT = 5 };
 
 /*
-  ���祭�� �ᯮ��㥬�� ॣ���஢ � ����� CF
+  ï¿½ï¿½ï¿½ç¥­ï¿½ï¿½ ï¿½á¯®ï¿½ï¿½ã¥¬ï¿½ï¿½ à¥£ï¿½ï¿½ï¿½à®¢ ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ CF
 */
 enum {REG_PSW = 0, REG_BC = 1, REG_DE = 2, REG_HL = 3 };
 enum {REG_A = 0, REG_C = 1, REG_E = 2, REG_L = 3 };
@@ -480,14 +480,14 @@ typedef union {
     word w;
     struct {
         byte lb, hb;
-    };
+    } lohi;
 } word_t;
 
 typedef union {
     word w;
     struct {
         byte lb, hb;
-    };
+    } lohi;
     byte b[2];
     byte *bp;
     word *wp;
@@ -504,28 +504,28 @@ typedef struct {
 } file_t;
 
 typedef struct {
-    byte len;           // ࠧ��� ��������
-    byte type;          // ⨯ �����䨪��� (LIT_T, LABEL_T, etc.)
-    word sym;           // 㪠��⥫쭠 �� sym_t
-    word scope;         // ������� �������� (����)
-    word ilink;         // ���� ᫥���饩 �������� info_t
-    byte flag[3];       // 䫠�� ᢮���, ࠧ��୮��� � �.
+    byte len;           /* à §ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½*/
+    byte type;          /* â¨¯ ï¿½ï¿½ï¿½ï¿½ï¿½ä¨ªï¿½ï¿½ï¿½ (LIT_T, LABEL_T, etc.)*/
+    word sym;           /* ãª ï¿½ï¿½â¥«ì­  ï¿½ï¿½ sym_t*/
+    word scope;         /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½)*/
+    word ilink;         /* ï¿½ï¿½ï¿½ï¿½ á«¥ï¿½ï¿½ï¿½é¥© ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ info_t*/
+    byte flag[3];       /* ä« ï¿½ï¿½ á¢®ï¿½ï¿½ï¿½, à §ï¿½ï¿½à­®ï¿½ï¿½ï¿½ ï¿½ ï¿½.*/
     byte extId;
     word dim;
     word baseoff;
     word parent;
-    byte dtype;         // ⨯ �����頥���� ���祭�� ��� PROC_T
+    byte dtype;         /* â¨¯ ï¿½ï¿½ï¿½ï¿½ï¿½é ¥ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ç¥­ï¿½ï¿½ ï¿½ï¿½ï¿½ PROC_T*/
     byte intno;
-    byte pcnt;          // ������⢮ ��ࠬ��஢ ��� PROC_T
+    byte pcnt;          /* ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â¢® ï¿½ï¿½à ¬ï¿½ï¿½à®¢ ï¿½ï¿½ï¿½ PROC_T*/
     byte procId;
 } info_t;
 
 
 typedef struct {
-    offset_t link;      // 㪠��⥫� �� ᫥������ �������� sym_t
-    offset_t infoP;     // ��� ��१�ࢨ஢����� ᫮� = 0xFF00 + ⮪�� T_XXXX
-                        // ���� ���� �������� info_t
-    byte name[1];       // ���� ���� ����� �����䨪���.
+    offset_t link;      /* ãª ï¿½ï¿½â¥«ï¿½ ï¿½ï¿½ á«¥ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ sym_t*/
+    offset_t infoP;     /* ï¿½ï¿½ï¿½ ï¿½ï¿½à¥§ï¿½à¢¨à®¢ï¿½ï¿½ï¿½ï¿½ï¿½ á«®ï¿½ = 0xFF00 + â®ªï¿½ï¿½ T_XXXX*/
+                        /* ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ info_t*/
+    byte name[1];       /* ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ä¨ªï¿½ï¿½ï¿½.*/
 } sym_t;
 
 typedef struct {
@@ -543,7 +543,7 @@ typedef struct {
 } loc_t;
 
 /*
-  ������� ��� ��ப� ��ࠬ��஢
+  ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½à®ªï¿½ ï¿½ï¿½à ¬ï¿½ï¿½à®¢
 */
 typedef struct tcmd_t {
     struct tcmd_t *link;
@@ -572,7 +572,7 @@ typedef struct {
     byte str[1];
 } pstr_t;
 
-typedef struct {        // generic record header
+typedef struct {        /* generic record header*/
     byte type;
     word len;
     byte val[1];
@@ -609,34 +609,34 @@ typedef struct {
 } err_t;
 
 typedef struct {
-    byte type;            // = 255
-    word len;             // ॠ�쭠� ����� ��ப�
-    char *str;            // 㪠��⥫� �� ��ப�
+    byte type;            /* = 255*/
+    word len;             /* à¥ ï¿½ì­ ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½à®ªï¿½*/
+    char *str;            /* ãª ï¿½ï¿½â¥«ï¿½ ï¿½ï¿½ ï¿½ï¿½à®ªï¿½*/
 } reclit_t;
 
 
 #pragma pack(pop)
-// helper functions for converting offsets to pointers
+/* helper functions for converting offsets to pointers*/
 pointer off2Ptr(offset_t off);
 offset_t ptr2Off(pointer addr);
 
-// useful macros to cast off2Ptr
+/* useful macros to cast off2Ptr*/
 #define ByteP(off)   off2Ptr(off)
 #define WordP(off)   ((wpointer)off2Ptr(off))
 #define InfoP(off)   ((info_t *)off2Ptr(off))
 #define LitP(off)    ((lit_t *)off2Ptr(off))
 #define SymbolP(off) ((sym_t *)off2Ptr(off))
-// #define CmdP(off)    ((cmd_t *)off2Ptr(off))
+/* #define CmdP(off)    ((cmd_t *)off2Ptr(off))*/
 #define PstrP(off)   ((pstr_t *)off2Ptr(off))
 
 
-// array sizes
+/* array sizes*/
 #define EXPRSTACKSIZE   100
 
 
 
 extern offset_t MEMORY;
-extern void initMem();       // used to create the info/symbol memory
+extern void initMem();       /* used to create the info/symbol memory*/
 extern pointer AllocLiterally(word len);
 
 /* plm main */
@@ -653,7 +653,7 @@ void SaveBlockPos();
 void RemoveBlockPos();
 void DoToRepeat();
 
-// the longjmp buffer
+/* the longjmp buffer*/
 extern jmp_buf exception;
 
 
@@ -695,7 +695,7 @@ void SetPageWidth(word width);
 extern byte cClass[];
 extern word curBlkCnt;
 extern byte curScope[2];
-#define DOBLKCNT    0       // indexes
+#define DOBLKCNT    0       /* indexes*/
 #define PROCID      1
 
 extern offset_t curMacroInfoP;
@@ -704,7 +704,7 @@ extern word curStmtCnt;
 extern word doBlkCnt;
 extern word ifDepth;
 extern byte inbuf[];
-extern pointer inChrP;          // has to be pointer as it accesses data outside info/symbol space
+extern pointer inChrP;          /* has to be pointer as it accesses data outside info/symbol space*/
 extern bool isNonCtrlLine;
 extern offset_t stmtStartSymbol;
 extern byte stmtStartToken;
@@ -1131,7 +1131,7 @@ extern byte rec24_2[];
 extern byte rec24_3[];
 extern byte rec8[];
 extern byte rec4[];
-//
+/**/
 /* plm3b.plm,wrec.plm */
 void RecAddByte(pointer recP, byte arg2b, byte arg3b);
 void RecAddWord(pointer arg1w, byte arg2b, word arg3w);
@@ -1167,7 +1167,7 @@ extern byte b9692;
 extern byte b969C;
 extern byte b969D;
 extern byte b96B0[];
-//extern byte b96B1[];
+/*extern byte b96B1[];*/
 extern byte b96D6;
 extern word baseAddr;
 extern bool bo812B;
@@ -1178,9 +1178,9 @@ extern byte commentStr[];
 extern byte curExtId;
 extern word blkCnt;
 extern byte dstRec;
-//extern byte endHelperId; now local var
+/*extern byte endHelperId; now local var*/
 extern byte helperId;
-//extern byte helperModId; now local var
+/*extern byte helperModId; now local var*/
 extern byte helperStr[];
 extern byte line[];
 extern byte locLabStr[];
@@ -1188,9 +1188,9 @@ extern err_t errData;
 extern byte lstLine[];
 extern byte opByteCnt;
 extern byte opBytes[];
-//rec4_t rec4;
-//rec6_t rec6_4;
-//rec8_t rec8;
+/*rec4_t rec4;*/
+/*rec6_t rec6_4;*/
+/*rec8_t rec8;*/
 extern word stmtNo;
 extern pointer sValAry[];
 extern word w812F;
@@ -1203,7 +1203,7 @@ extern byte lstBuf[];
 
 /* pdata4.plm,pdata6.plm */
 extern bool codeOn;
-extern word stmtCnt;        //!!! lineNo
+extern word stmtCnt;        /*!!! lineNo*/
 extern bool listing;
 extern bool listOff;
 extern byte lstLineLen;
@@ -1270,8 +1270,8 @@ extern byte maxSymLen;
 extern word w66D2;
 extern word w66D4;
 extern offset_t xrefItemP;
-//dictionary      AS..dictionaryP
-//xrefItem        AS..xrefItemP
+/*dictionary      AS..dictionaryP*/
+/*xrefItem        AS..xrefItemP*/
 
 
 /* File(page1.plm) */
@@ -1298,7 +1298,7 @@ extern word stmtNo;
 
 /* plm6a.plm */
 void Sub_42E7();
-void MiscControl();     // merged with
+void MiscControl();     /* merged with*/
 /* plm6b.plm */
 void EmitLinePrefix();
 
@@ -1314,14 +1314,14 @@ void EmitLinePrefix();
 #define OPTIMIZE controls[6]
 #define IXREF    controls[7]
 
-//cursym          "SYM_ST"..curSymbolP
-//info            "INFO_ST"..curInfoP
-//litinfo         "LIT_ST"..curInfoP
-//cmd             "CMD_ST"..cmdLineP
-//inChr           B..inChrP
-//*curScopeP        A..curScopeP
+/*cursym          "SYM_ST"..curSymbolP*/
+/*info            "INFO_ST"..curInfoP*/
+/*litinfo         "LIT_ST"..curInfoP*/
+/*cmd             "CMD_ST"..cmdLineP*/
+/*inChr           B..inChrP*/
+/**curScopeP        A..curScopeP*/
 #ifdef _DEBUG
-extern int symMode;    // used to control debug of symbol space
+extern int symMode;    /* used to control debug of symbol space*/
 extern int infoMode;
 
 void showInfo(offset_t off, FILE *fp);
@@ -1392,7 +1392,7 @@ extern byte col;
 extern file_t conFile;
 extern byte controls[];
 extern word csegSize;
-extern offset_t curInfoP;   // individually cast
+extern offset_t curInfoP;   /* individually cast*/
 extern offset_t curSymbolP;
 extern byte DATE[];
 extern word dsegSize;
@@ -1468,7 +1468,7 @@ extern offset_t ov0Boundary;
 extern file_t xrfFile;
 
 /* io.plm */
-extern int errorLevel;          // ��� ������ �� �ணࠬ�� ��� ERRORLEVEL
+extern int errorLevel;          /* ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½à®£à ¬ï¿½ï¿½ ï¿½ï¿½ï¿½ ERRORLEVEL*/
 
 
 /* Delete.plm */
@@ -1498,8 +1498,8 @@ void Fflush(file_t *fp);
 void FindInfo();
 
 /* fill.asm */
-// void Fill(word cnt, pointer dst, byte val); // use memset
-//void Fillx(address cnt,address dst,address val);
+/* void Fill(word cnt, pointer dst, byte val); // use memset*/
+/*void Fillx(address cnt,address dst,address val);*/
 
 /* findmi.plm */
 void FindMemberInfo();
@@ -1749,6 +1749,10 @@ void Z80_End(void);
 #define MACHINE_Z80 0
 #define MACHINE_AVR 1
 extern byte machineTarget;
+
+/* AVR MCU selection (default ATmega328 / Arduino Uno) */
+#define AVR_MCU_DEFAULT "atmega328p"
+extern char avrMcu[16];
 
 /* z80asm.c - AVR/Arduino Uno assembly output */
 void AVR_Begin(void);
