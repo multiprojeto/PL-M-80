@@ -25,12 +25,12 @@
 
 #include "plm.h"
 
-// plmc.c
+/* plmc.c*/
 byte verNo[] = "V5.1";
 
-// plmf.c
-// the builtins each entry is
-// name (pstr), id  (byte), paramCnt (byte), dataType (byte)
+/* plmf.c*/
+/* the builtins each entry is*/
+/* name (pstr), id  (byte), paramCnt (byte), dataType (byte)*/
 static byte builtins[] = {
     "\x5" "CARRY\0\0\x2"
     "\x3" "DEC\x1\x1\x2"
@@ -57,9 +57,9 @@ static byte builtins[] = {
     };
 
 
-// the plm reserved keywords - format
-// name (pstr), keywordId (byte) see intermediate tokens in plm.h
-// in the symbols area the infoP value is set to 0xff00 + the keywordId
+/* the plm reserved keywords - format*/
+/* name (pstr), keywordId (byte) see intermediate tokens in plm.h*/
+/* in the symbols area the infoP value is set to 0xff00 + the keywordId*/
 static byte keywords[] = {
     "\x7" "ADDRESS\x28"
     "\x3" "AND\xA"
@@ -153,18 +153,18 @@ static void InitInfoAndSym()
         botMem = ov1Boundary;
     botMem = botMem + 256;          // reserve space
     */
-    botMem = 0x1000;                // ��⠢�塞 4 �� �� ��直� ������
+    botMem = 0x1000;                /* ï¿½ï¿½â ¢ï¿½ï¥¬ 4 ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ïª¨ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½*/
     /*
-      �뤥�塞 ������ ��� ����� �����䨪��஢, ������ ���஥���
-      �㭪樨 � ��१�ࢨ஢���� ᫮��; ����� �࠭���� � ����
-      ���� ����� � ᮡ�⢥��� �����.
+      ï¿½ë¤¥ï¿½ï¥¬ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ä¨ªï¿½ï¿½à®¢, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½à®¥ï¿½ï¿½ï¿½
+      ï¿½ã­ªæ¨¨ ï¿½ ï¿½ï¿½à¥§ï¿½à¢¨à®¢ï¿½ï¿½ï¿½ï¿½ á«®ï¿½ï¿½; ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½à ­ï¿½ï¿½ï¿½ï¿½ ï¿½ ï¿½ï¿½ï¿½ï¿½
+      ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ á®¡ï¿½â¢¥ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.
     */
     topSymbol = topMem-1;
     botSymbol = topSymbol + 1;
 
     botInfo = botMem;
     topInfo = botInfo + 1;
-    for (i = 0; i <= 63; i++)       // initialise the hashCHains
+    for (i = 0; i <= 63; i++)       /* initialise the hashCHains*/
         hashChains[i] = 0;
     SetPageNo(1);
     localLabelCnt = 0;
