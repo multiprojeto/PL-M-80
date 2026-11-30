@@ -37,7 +37,7 @@ word offFirstChM1;
 word LEFTMARGIN;
 word localLabelCnt;
 word srcFileIdx;
-offset_t hashChains[64]; // offset is to pointer to array of offsets
+offset_t hashChains[64]; /* offset is to pointer to array of offsets*/
 word blockDepth;
 offset_t localLabelsP;
 offset_t w381E;
@@ -60,6 +60,7 @@ word z80orgAddr = 0;
 bool z80orgSet = false;
 bool z80header = false;
 byte machineTarget = MACHINE_Z80;
+char avrMcu[16] = AVR_MCU_DEFAULT;
 file_t conFile;
 file_t tx1File;
 file_t tx2File;
@@ -71,9 +72,9 @@ word procChains[35];
 word procInfo[255];
 word blk1Used = 400;
 word blk2Used = 400;
-offset_t ov1Boundary = 0x9F00;    // last address of ov1 rounded up to page boundary + 0x100
-word blkSize1 = 0xC400;     // last address of ov2 rounded up to page boundary
-word blkSize2 = 0xA400;     // last address of ov4 rounded up to page boundary
+offset_t ov1Boundary = 0x9F00;    /* last address of ov1 rounded up to page boundary + 0x100*/
+word blkSize1 = 0xC400;     /* last address of ov2 rounded up to page boundary*/
+word blkSize2 = 0xA400;     /* last address of ov4 rounded up to page boundary*/
 byte srcStemLen;
 bool standAlone = true;
 bool IXREFSet = true;
@@ -83,16 +84,16 @@ bool objFileGiven = false;   /* OBJECT(pathname) seen: write the .obj file */
 bool afterEOF = false;
 bool haveModuleLevelUnit = false;
 byte fatalErrorCode = 0;
-//byte pad3C43 = 1;
-offset_t ov0Boundary = 0xA000;        // last address of ov0 rounded up to page boundary
+/*byte pad3C43 = 1;*/
+offset_t ov0Boundary = 0xA000;        /* last address of ov0 rounded up to page boundary*/
 byte controls[8];
-//byte pad_3C4E[2];
+/*byte pad_3C4E[2];*/
 byte srcStemName[NAME_SLOT + 4];
 bool debugSwitches[26];
 cmd_t *cmdLineP;
 cmd_t *startCmdLineP;
-//byte overlay[7][FILE_NAME_LEN] = { ":F0:PLM80 .OV0 ", ":F0:PLM80 .OV1 ", ":F0:PLM80 .OV2 ", ":F0:PLM80 .OV3 ",
-//                                   ":F0:PLM80 .OV4 ", ":F0:PLM80 .OV5 ", ":F0:PLM80 .OV6 "};
+/*byte overlay[7][FILE_NAME_LEN] = { ":F0:PLM80 .OV0 ", ":F0:PLM80 .OV1 ", ":F0:PLM80 .OV2 ", ":F0:PLM80 .OV3 ",*/
+/*                                   ":F0:PLM80 .OV4 ", ":F0:PLM80 .OV5 ", ":F0:PLM80 .OV6 "};*/
 byte ixiFileName[NAME_SLOT + 4];
 byte lstFileName[NAME_SLOT + 4];
 byte objFileName[NAME_SLOT + 4];
@@ -115,7 +116,7 @@ byte margin = 0xFF;
 byte DATE[9];
 byte plm80Compiler[] = "PL/M-80 COMPILER    ";
 byte TITLE[60] = " ";
-//word ISIS = 0x40;
+/*word ISIS = 0x40;*/
 word REBOOTVECTOR = 0;
 
 
@@ -123,12 +124,12 @@ word REBOOTVECTOR = 0;
 byte intVecNum = 8;
 word intVecLoc = 0;
 bool hasErrors = false;
-//byte overlay6[]  = ":F0:PLM80 ";
-//byte ov6[] = ".OV6 ";
+/*byte overlay6[]  = ":F0:PLM80 ";*/
+/*byte ov6[] = ".OV6 ";*/
 byte szVersion[] = "X000";
-//byte pad3DA1;
-//byte invokeName[] = ":F0:PLM80 ";
-//byte ov0[] =  ".OV0 ";
+/*byte pad3DA1;*/
+/*byte invokeName[] = ":F0:PLM80 ";*/
+/*byte ov0[] =  ".OV0 ";*/
 
 
 #if defined(__WATCOMC__)
