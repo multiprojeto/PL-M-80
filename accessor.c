@@ -268,12 +268,12 @@ void SetType(byte type)
 }
 
 /*
-  ����� ������ � ���ᨢ� flags[3]
+  Â­Â®Â¬Â¥Ã  Â¨Â­Â¤Â¥ÂªÃ¡Â  Â¢ Â¬Â Ã¡Ã¡Â¨Â¢Â¥ flags[3]
 */
 static byte tblOffsets[] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                              1, 1, 1, 1, 1, 1, 1, 1, 2, 2 };
 /*
-  � ��᪠ ��� �뤥����� ��� �㦭��� 䫠�� � ���ᨢ� flags[3]
+  Â¨ Â¬Â Ã¡ÂªÂ  Â¤Â«Ã¯ Â¢Ã«Â¤Â¥Â«Â¥Â­Â¨Ã¯ Â¡Â¨Ã¢Â  Â­Ã£Â¦Â­Â®Â£Â® Ã¤Â«Â Â£Â  Â¢ Â¬Â Ã¡Ã¡Â¨Â¢Â¥ flags[3]
 */
 static byte tblBitFlags[] = { 0x80, 0x40, 0x20, 0x10, 0x10, 8, 8, 4, 2, 1,
                               0x80, 0x40, 0x20, 0x10, 8, 4, 2, 1, 0x80, 0x40 };
@@ -297,10 +297,10 @@ void ClrFlags(pointer base)
     }
 }
 
-//void ClrInfoFlag(byte flag)
+/* void ClrInfoFlag(byte flag)
 //{
-//  ClrFlag(InfoP(curInfoP)->flag, flag);
-//}
+  ClrFlag(InfoP(curInfoP)->flag, flag);
+//}*/
 
 void CpyFlags(pointer base)
 {
