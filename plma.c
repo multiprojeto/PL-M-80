@@ -39,7 +39,7 @@ static byte aInvocationComm[] = "INVOCATION COMMAND DOES NOT END WITH <CR><LF>";
 static byte aSourceFileName[] = "SOURCE FILE NAME INCORRECT";
 static byte aIllegalCommand[] = "ILLEGAL COMMAND TAIL SYNTAX";
 
-static byte  ioBuffer[MAXLL + 2];    // holds a whole command tail line
+static byte  ioBuffer[MAXLL + 2];    /* holds a whole command tail line*/
 pointer cmdTextP;
 
 
@@ -56,7 +56,7 @@ static void SkipSpace()
 } /* SkipSpace() */
 
 /*
-  !!! ���㡠�� �� �������������
+  !!! ï¿½ï¿½ï¿½ã¡ ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 static bool TestToken(pointer str, byte len)
 {
@@ -88,7 +88,7 @@ static void GetCmdLine()
     bool inQuote;
     cmd_t *ptr;
 
-    Rescan(1, &status);     // no need for LocalRescan
+    Rescan(1, &status);     /* no need for LocalRescan*/
     if (status != 0)
         FatlIO(&conFile, status);
     startCmdLineP = NULL;
@@ -128,19 +128,19 @@ static void GetCmdLine()
 
 static void ParseInvokeName()
 {
-    //pointer startP;
-    //word len;
-    //word p;
+    /*pointer startP;*/
+    /*word len;*/
+    /*word p;*/
 
     SkipSpace();
-//    debugFlag = TestToken("DEBUG", 5);        // cannot occur under windows
-//    SkipSpace();
-    //startP = cmdTextP;
+/*    debugFlag = TestToken("DEBUG", 5);        // cannot occur under windows*/
+/*    SkipSpace();*/
+    /*startP = cmdTextP;*/
     if (*cmdTextP == ':')
-        cmdTextP += 4;    // skip drive
+        cmdTextP += 4;    /* skip drive*/
     SkipAlphaNum();
-    //if ((len = (word)(cmdTextP - startP)) > 10)
-    //    len = 10;
+    /*if ((len = (word)(cmdTextP - startP)) > 10)*/
+    /*    len = 10;*/
     /* plm had the overlay & invokename (ov0) split out
      * I have combined them to avoid spaces in address ranges
      * note invokeName is now overlay[0]
@@ -148,10 +148,10 @@ static void ParseInvokeName()
      * In the end this code is not actually needed as overlays are
      * handled differently
      */
-    //for (p = 0; p <= 6; p++) {
-    //    memmove(overlay[p], startP, len);               // copy fileName
-    //    memmove(overlay[p] + len, overlay[p] + 10, 5);  // move up the ext
-    //}
+    /*for (p = 0; p <= 6; p++) {*/
+    /*    memmove(overlay[p], startP, len);               // copy fileName*/
+    /*    memmove(overlay[p] + len, overlay[p] + 10, 5);  // move up the ext*/
+    /*}*/
 } /* ParseInvokeName() */
 
 
@@ -330,7 +330,7 @@ void SignOnAndGetSourceName()
     memset(&nmsFile, 0, sizeof(file_t));
     memset(&xrfFile, 0, sizeof(file_t));
     memset(&ixiFile, 0, sizeof(file_t));
-    //
+    /**/
     InitF(&conFile, (pointer)"CONSOL", (pointer)":CI: ");
     OpenF(&conFile, 1);
     topMem = MemCk() - 12;
