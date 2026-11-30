@@ -26,15 +26,15 @@
 #include "plm.h"
 bool b7AD9;
 byte b7ADA;
-// bool listing; in pdata4.c
-// bool listOff;
-// bool codeOn;
+/* bool listing; in pdata4.c*/
+/* bool listOff;*/
+/* bool codeOn;*/
 bool b7AE4 = true;
 word lineCnt;
-//!!! word stmtCnt;     ¤ã¡«¨ª â
-//!!! word blkCnt;      ¤ã¡«¨ª â
-//!!! word stmtNo;      ¤ã¡«¨ª â
-//!!! byte lstLineLen;  ¤ã¡«¨ª â
-// byte lstbuf[130]; use larger version in main5.c
+/*!!! word stmtCnt;     Â¤Ã£Â¡Â«Â¨ÂªÂ Ã¢*/
+/*!!! word blkCnt;      Â¤Ã£Â¡Â«Â¨ÂªÂ Ã¢*/
+/*!!! word stmtNo;      Â¤Ã£Â¡Â«Â¨ÂªÂ Ã¢*/
+/*!!! byte lstLineLen;  Â¤Ã£Â¡Â«Â¨ÂªÂ Ã¢*/
+/* byte lstbuf[130]; use larger version in main5.c*/
 byte srcbuf[2048];
 
