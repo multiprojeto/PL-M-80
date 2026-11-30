@@ -1,3 +1,8 @@
+---
+name: plm80
+description: Write, read, review and debug PL/M-80 source code (Intel 8080 / CP/M systems language, a small PL/I-style language). Covers syntax, data types, operators and precedence, statements, declarations, procedures, built-in functions and pre-defined variables. Use when the user mentions PL/M, PL/M-80, .PLM files, or asks for code or fixes in that language.
+---
+
 # PL/M-80
 
 PL/M-80 is a small block-structured language for i8080 systems, derived mainly from PL/I. This skill summarizes the dialect described in the z80pack CP/M PL/M documentation (http://www.autometer.de/unix4fun/z80pack/doc_cpm_plm.html, archived 2016-06-10). It is a summary, not a complete grammar. When a construct is not listed here, say so and check the target compiler's behavior instead of guessing.
