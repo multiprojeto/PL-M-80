@@ -40,6 +40,6 @@ word Start()
     SignOnAndGetSourceName();
     stateMain = 15;
     InitKeywordsAndBuiltins();
-    return 0;   // Chain(invokeName);
+    return 0;   /* Chain(invokeName);*/
 }
 
