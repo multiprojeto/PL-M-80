@@ -529,6 +529,30 @@ for testfile in initial data; do
     check "accept $testfile.plm" test -f "$run/$testfile.asm"
 done
 
+echo "== AVR runtime library via \$INCLUDE (MACHINE(avr))"
+run="$TMP/avrinc"
+mkdir -p "$run"
+cp "$top/lib/avr/avrrt.inc" "$run/"
+cat > "$run/test_include.plm" <<'EOF'
+MAIN: DO;
+$INCLUDE (avrrt.inc)
+  DECLARE A ADDRESS;
+  DECLARE B ADDRESS;
+  DECLARE Q ADDRESS;
+  A = 100;
+  B = 7;
+  Q = A * B;
+END MAIN;
+EOF
+( cd "$run" && "$PLM" test_include.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
+check "AVR \$INCLUDE of avrrt.inc compiles" test -f "$run/test_include.asm"
+if command -v avr-gcc >/dev/null 2>&1; then
+    ( cd "$run" && avr-gcc -mmcu=atmega328p -x assembler -c test_include.asm -o test_include.o 2>/dev/null )
+    check "AVR \$INCLUDE output assembles" test -f "$run/test_include.o"
+else
+    ok "AVR \$INCLUDE assembly check skipped (avr-gcc not installed)"
+fi
+
 echo
 echo "passed: $pass  failed: $fail"
 [ "$fail" -eq 0 ]
