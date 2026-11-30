@@ -88,7 +88,7 @@ word stateStack[100];
 word stateIdx;
 offset_t stmtLabels[10];
 word stmtLabelCnt;
-//!!! word curProcInfoP; дубликат
+/*!!! word curProcInfoP; ┬д├г┬б┬л┬и┬к┬а├в*/
 word offCurCh = 0;
 word offLastCh = 0;
 word curStmtCnt = 0;
@@ -99,8 +99,8 @@ byte  lineBuf[128];
 byte  inbuf[1280];
 byte  tokenType;
 byte  tokenStr[MAX_LIT_LENGTH+2];
-word  tokenStrLen;        // реальная длина считанной строки
-word  tokenMaxLen = 256;  // разрешенная длина для считываемой строки
+word  tokenStrLen;        /* ├а┬е┬а┬л├м┬н┬а├п ┬д┬л┬и┬н┬а ├б├з┬и├в┬а┬н┬н┬о┬й ├б├в├а┬о┬к┬и*/
+word  tokenMaxLen = 256;  /* ├а┬а┬з├а┬е├и┬е┬н┬н┬а├п ┬д┬л┬и┬н┬а ┬д┬л├п ├б├з┬и├в├л┬в┬а┬е┬м┬о┬й ├б├в├а┬о┬к┬и*/
 byte  nextCh;
 byte  stmtStartCode;
 byte  stmtStartToken;
@@ -111,8 +111,8 @@ offset_t stmtStartSymbol;
 bool  lineInfoToWrite = false;
 bool  isNonCtrlLine = false;
 bool  yyAgain = false;
-//!!! linfo_t linfo = { 0, 0 };
-// byte  curDoBlkCnt, curProcId initial(0, 0);
+/*!!! linfo_t linfo = { 0, 0 };*/
+/* byte  curDoBlkCnt, curProcId initial(0, 0);*/
 byte curScope[2] = { 0, 0 };
 wpointer curScopeP;
 byte  state;
@@ -121,9 +121,9 @@ word ifDepth = 0;
 
 
 /*
-  стек для сохранения позиций начала блоков в файле tx1
+  ├б├в┬е┬к ┬д┬л├п ├б┬о├е├а┬а┬н┬е┬н┬и├п ┬п┬о┬з┬и├ж┬и┬й ┬н┬а├з┬а┬л┬а ┬б┬л┬о┬к┬о┬в ┬в ├д┬а┬й┬л┬е tx1
 */
-unsigned long blocksStack[36];    // макс. вложенность блоков
+unsigned long blocksStack[36];    /* ┬м┬а┬к├б. ┬в┬л┬о┬ж┬е┬н┬н┬о├б├в├м ┬б┬л┬о┬к┬о┬в*/
 int blocksSP = 0;
 
 
@@ -156,7 +156,7 @@ void RemoveBlockPos()
 }
 
 /*
-  осуществляет помену L_DO на L_REPEAT
+  ┬о├б├г├й┬е├б├в┬в┬л├п┬е├в ┬п┬о┬м┬е┬н├г L_DO ┬н┬а L_REPEAT
 */
 void DoToRepeat()
 {
@@ -181,7 +181,7 @@ void DoToRepeat()
     if (pos >= fpos)
     {
         /*
-          код находится в буфере
+          ┬к┬о┬д ┬н┬а├е┬о┬д┬и├в├б├п ┬в ┬б├г├д┬е├а┬е
         */
         pos -= fpos;
         if (tx1Buf[pos] != L_DO)
@@ -191,10 +191,10 @@ void DoToRepeat()
 
     } else {
         /*
-          код находится в файле
+          ┬к┬о┬д ┬н┬а├е┬о┬д┬и├в├б├п ┬в ├д┬а┬й┬л┬е
         */
-        Fflush(&tx1File);           // сбрасываем остатки буфера в файл
-        TellF(&tx1File, &endBlk);   // сохраняем текущую позицию в файле
+        Fflush(&tx1File);           /* ├б┬б├а┬а├б├л┬в┬а┬е┬м ┬о├б├в┬а├в┬к┬и ┬б├г├д┬е├а┬а ┬в ├д┬а┬й┬л*/
+        TellF(&tx1File, &endBlk);   /* ├б┬о├е├а┬а┬н├п┬е┬м ├в┬е┬к├г├й├г├о ┬п┬о┬з┬и├ж┬и├о ┬в ├д┬а┬й┬л┬е*/
         curBlk.blk = pos / 128;
         curBlk.byt = pos % 128;
         SeekF(&tx1File, &curBlk);
