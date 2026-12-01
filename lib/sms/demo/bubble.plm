@@ -1,0 +1,120 @@
+/* BUBBLE.PLM - Moving-sprite demo for the SMS, in PL/M-80.
+ *
+ * Adapts lajohnston/smslib example 05-movingSprites (main.asm +
+ * bubble.asm), now ON TOP of the vdp.plm + pad.plm libraries instead of
+ * raw port writes (the first version of this file did everything
+ * inline; this is the library port).
+ *
+ *   smslib init                     -> CPU starts at 0, stack at DFF0H
+ *                                      (the smsheader build puts data and
+ *                                      stack in work RAM)
+ *   vdpSettings.init                -> CALL VDPINIT (display OFF)
+ *   palette.setIndex(0)+writeRgb    -> CALL VDPSETCRAMW(0), 1 color
+ *   palette.setIndex(16)+writeBytes -> CALL VDPSETCRAMW(16), 6 colors
+ *   patterns.setIndex(256)+write    -> CALL VDPSETVRAMW(8192), 192 bytes
+ *   bubble.init                     -> XPOS=100, YPOS=80, XVEC=YVEC=0
+ *   sprites.init + empty buffer     -> Y terminator $D0 after the group
+ *                                      (index 4; our library writes the
+ *                                      SAT directly, no RAM mirror)
+ *   vdpSettings batch               -> CALL VDPHIDELEFT + VDPDISPLAYON
+ *   input.readPort1 + loadDirX/Y    -> CALL PADPOLL1, PADDIRX, PADDIRY
+ *                                      (255/0/+1), doubled by two adds
+ *                                      to match the original multiplier 2
+ *   bubble.updateMovement           -> XPOS=XPOS+XVEC (twice), BYTE wraps
+ *   interrupts.waitForVBlank        -> CALL VDPWAITBLANK
+ *   sprites.addGroup + copyToVram   -> 4 x CALL VDPSETSPRITE (patterns
+ *                                      1-4, offsets (0,0),(8,0),(0,8),
+ *                                      (8,8)); no RAM buffer needed
+ *
+ * Bubble data are the binary assets from examples/assets/bubble/
+ * {palette,patterns}.bin: 6 colors (--bbggrr), 6 sprite tiles (1-4 are
+ * the 2x2 bubble quadrants, 0 and 5 unused).
+ *
+ * Build:
+ *   ./plm80c bubble.plm 'org(0)' smsheader
+ *   z80asm -o bubble.sms bubble.asm   (exactly 32768 bytes)
+ */
+BUBBLE: DO;
+DECLARE I ADDRESS;
+DECLARE XPOS BYTE;
+DECLARE YPOS BYTE;
+DECLARE XVEC BYTE;
+DECLARE YVEC BYTE;
+
+/* Sprite palette: CRAM indices 16-21 (from palette.bin). */
+DECLARE BUBPAL(6) BYTE INITIAL (0, 17, 34, 54, 50, 63);
+
+/* Sprite patterns: 6 tiles x 32 bytes for VRAM $2000 (patterns.bin). */
+DECLARE BUBPAT(192) BYTE INITIAL (
+0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+8,7,0,0, 3,27,4,0, 15,47,16,0, 31,95,32,0,
+191,127,0,0, 63,191,64,0, 127,255,0,0, 127,255,0,0,
+16,224,0,0, 192,216,32,0, 240,244,8,0, 248,154,100,0,
+253,238,16,0, 252,245,10,0, 254,247,8,0, 254,255,0,0,
+127,255,0,0, 127,255,0,0, 63,191,64,0, 191,127,0,0,
+31,95,32,0, 15,47,16,0, 3,27,4,0, 8,7,0,0,
+254,255,0,0, 254,255,0,0, 252,253,2,0, 253,254,0,0,
+248,250,4,0, 240,244,8,0, 192,216,32,0, 16,224,0,0,
+66,60,0,0, 189,126,0,0, 126,247,8,0, 126,251,4,0,
+126,255,0,0, 126,255,0,0, 189,126,0,0, 66,60,0,0);
+
+$INCLUDE ('vdp.plm')
+$INCLUDE ('pad.plm')
+
+/* 1. VDP to smslib defaults, display still OFF. */
+CALL VDPINIT;
+CALL VDPHIDELEFT;
+
+/* 2. Background palette index 0 = black. */
+CALL VDPSETCRAMW(0);
+OUTPUT(190) = 0;
+
+/* 3. Sprite palette: CRAM index 16, 6 colors. */
+CALL VDPSETCRAMW(16);
+DO I = 0 TO 5;
+  OUTPUT(190) = BUBPAL(I);
+END;
+
+/* 4. Sprite patterns: VRAM write at $2000 (index 256). */
+CALL VDPSETVRAMW(8192);
+DO I = 0 TO 191;
+  OUTPUT(190) = BUBPAT(I);
+END;
+
+/* 5. bubble.init: default position, stopped. */
+XPOS = 100;
+YPOS = 80;
+XVEC = 0;
+YVEC = 0;
+
+/* 6. Empty sprite table beyond the group: Y terminator at index 4. */
+CALL VDPSETVRAMW(16132);
+OUTPUT(190) = 208;
+
+/* 7. Enable display (hideLeftColumn already set above). */
+CALL VDPDISPLAYON;
+
+/* 8. mainLoop. */
+DO WHILE 1;
+  CALL PADPOLL1;
+
+  /* input.loadDirX/Y 'a',2: PADDIRX/Y give 255(-1)/0/+1; two adds
+     double the step to match the original multiplier of 2. */
+  XVEC = PADDIRX(PADCUR1);
+  YVEC = PADDIRY(PADCUR1);
+  XPOS = XPOS + XVEC;
+  XPOS = XPOS + XVEC;
+  YPOS = YPOS + YVEC;
+  YPOS = YPOS + YVEC;
+
+  CALL VDPWAITBLANK;
+
+  /* sprites.reset + bubble.updateSprite + copyToVram as 4 SAT writes. */
+  CALL VDPSETSPRITE(0, XPOS, YPOS, 1);
+  CALL VDPSETSPRITE(1, XPOS + 8, YPOS, 2);
+  CALL VDPSETSPRITE(2, XPOS, YPOS + 8, 3);
+  CALL VDPSETSPRITE(3, XPOS + 8, YPOS + 8, 4);
+END;
+
+END;
