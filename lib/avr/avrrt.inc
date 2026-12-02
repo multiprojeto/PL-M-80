@@ -129,3 +129,19 @@ MAX: PROCEDURE(X, Y) ADDRESS;
     IF X < Y THEN X = Y;
     RETURN X;
 END MAX;
+
+/* TIME: delay of 100 microseconds times the BYTE value N.
+   Busy-wait loop using only BYTE arithmetic (no *, /, MOD) so it
+   does not recursively call the arithmetic helpers. */
+TIME: PROCEDURE(N);
+    DECLARE N BYTE;
+    DECLARE COUNT BYTE;
+
+    DO WHILE N <> 0;
+        COUNT = 200;
+        DO WHILE COUNT <> 0;
+            COUNT = COUNT - 1;
+        END;
+        N = N - 1;
+    END;
+END TIME;
