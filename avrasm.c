@@ -41,12 +41,36 @@ static const char *avr_helper_name(const char *name)
         {"P0095", "SUB16"},
         {"P0098", "CMP16"},
         {"P0101", "NZ16"},
+        {"P0105", "TIME"},
     };
     size_t i;
     for (i = 0; i < sizeof map / sizeof map[0]; i++)
         if (strcmp(name, map[i].pnnn) == 0)
             return map[i].friendly;
     return name;
+}
+
+/* Return true if `name` names an AVR runtime helper, either in its
+ * compiler-generated P-nnn form (e.g. "P0105") or its friendly form
+ * (e.g. "TIME").  Used so CALLs to helpers emit an unprefixed name that
+ * matches the local $INCLUDEd runtime-library definition in the same
+ * compilation unit. */
+static bool avr_is_helper_name(const char *name)
+{
+    static const struct { const char *pnnn; const char *friendly; } map[] = {
+        {"P0029", "DIV16"},
+        {"P0030", "MOD16"},
+        {"P0034", "MUL16"},
+        {"P0095", "SUB16"},
+        {"P0098", "CMP16"},
+        {"P0101", "NZ16"},
+        {"P0105", "TIME"},
+    };
+    size_t i;
+    for (i = 0; i < sizeof map / sizeof map[0]; i++)
+        if (strcmp(name, map[i].pnnn) == 0 || strcmp(name, map[i].friendly) == 0)
+            return true;
+    return false;
 }
 
 static char *avrout = NULL;
@@ -602,16 +626,37 @@ void AVR_DataFlush(void)
         }
     }
 
-    /* initialize all variable entries */
+    /* initialize all variable entries.
+     * Reuse an existing zent entry with the same sanitized name (created by
+     * AVR_DataWalk) instead of allocating a duplicate: two entries for the
+     * same variable would collide in z80_assign and the second would get a
+     * spurious "_2" suffix, making the data-section label disagree with what
+     * z80_ref resolves references to. */
     for (i = 0; i < zvarsN; i++) {
         zvar_t *v = &zvars[i];
         zent_t *e;
         v->ent = NULL;
         if (!v->name)
             continue;
-        e = z80_ent_new(v->name);
-        if (!e)
-            continue;
+        {
+            char vsan[96];
+            zent_t *found[8];
+            size_t nf, k;
+            z80_sanname(v->name, vsan, sizeof vsan);
+            nf = z80_find(vsan, found, 8);
+            e = NULL;
+            for (k = 0; k < nf; k++) {
+                if (!found[k]->isCode) {
+                    e = found[k];
+                    break;
+                }
+            }
+        }
+        if (!e) {
+            e = z80_ent_new(v->name);
+            if (!e)
+                continue;
+        }
         e->isCode = false;
         e->space = v->seg == 1 ? 1 : 2;
         e->pub = v->pub;
@@ -1353,7 +1398,29 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
     /* CALL addr */
     if (strcmp(tok[0], "CALL") == 0 && nt == 2) {
         word mk = 0;
-        if (!avr_op16(OP(1), target, dstRec, a1, sizeof a1, &mk))
+        const char *raw = OP(1);
+        if (raw[0] == '@')
+            raw++;    /* compiler-generated helper refs carry a leading '@' */
+        if (machineTarget == MACHINE_AVR && avr_is_helper_name(raw)) {
+            /* AVR runtime helper: emit an unprefixed CALL to the friendly
+             * name.  The $INCLUDEd runtime library defines the same
+             * unprefixed label in this compilation unit, so the reference
+             * resolves locally at link time (no separate avrrt.o needed). */
+            sprintf(out, "CALL %s", avr_helper_name(raw));
+            return true;
+        }
+        if (machineTarget == MACHINE_AVR) {
+            /* Local procedures are defined with their unprefixed sanitized
+             * name (see the "; PROC" label handler in avr_translate).  Emit
+             * an unprefixed CALL so the reference matches the local
+             * definition; helpers are handled above.  markTarget is not used
+             * for direct CALLs to procedure labels. */
+            char san[96];
+            z80_sanname(raw, san, sizeof san);
+            sprintf(out, "CALL %s", san);
+            return true;
+        }
+        if (!avr_op16(raw, target, dstRec, a1, sizeof a1, &mk))
             *markTarget = mk;
         sprintf(out, "CALL %s", avr_helper_name(a1));
         return true;
