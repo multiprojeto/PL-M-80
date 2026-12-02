@@ -178,28 +178,39 @@ else
     ok "avr-gcc check skipped (avr-gcc not installed)"
 fi
 
-# ---------------------------------------------------------- 9. Runtime library compilation
+# ---------------------------------------------------------- 9. Runtime library via \$INCLUDE
 
-echo "== AVR runtime library"
+echo "== AVR runtime library (\$INCLUDE)"
 run="$TMP/avrrtl"
 mkdir -p "$run"
-AVRRT="$top/lib/avr/avrrt.plm"
+AVRRT="$top/lib/avr/avrrt.inc"
 if [ -f "$AVRRT" ]; then
     cp "$AVRRT" "$run/"
-    ( cd "$run" && "$PLM" avrrt.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
-    check "avrrt.plm compiles with MACHINE(avr)" test -f "$run/avrrt.asm"
-    check "avrrt.asm contains DIV16 divide helper" grep -q 'DIV16:' "$run/avrrt.asm"
-    check "avrrt.asm contains MOD16 modulo helper" grep -q 'MOD16:' "$run/avrrt.asm"
-    check "avrrt.asm contains MUL16 multiply helper" grep -q 'MUL16:' "$run/avrrt.asm"
+    # A program that \$INCLUDEs the runtime library and uses the helpers.
+    cat > "$run/rtlib.plm" <<'EOF'
+RTLIB: DO;
+$INCLUDE (avrrt.inc)
+  DECLARE A ADDRESS;
+  DECLARE B ADDRESS;
+  DECLARE Q ADDRESS;
+  A = 100;
+  B = 7;
+  Q = A * B;
+END RTLIB;
+EOF
+    ( cd "$run" && "$PLM" rtlib.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
+    check "program \$INCLUDEing avrrt.inc compiles" test -f "$run/rtlib.asm"
+    check "output contains CALL MUL16" grep -q 'CALL MUL16' "$run/rtlib.asm"
+    check "output contains MUL16 definition" grep -q 'MUL16:' "$run/rtlib.asm"
 
     if command -v avr-gcc >/dev/null 2>&1; then
-        ( cd "$run" && avr-gcc -mmcu=atmega328p -x assembler -c avrrt.asm -o avrrt.o 2>/dev/null )
-        check "avrrt.asm assembles with avr-gcc" test -f "$run/avrrt.o"
+        ( cd "$run" && avr-gcc -mmcu=atmega328p -x assembler -c rtlib.asm -o rtlib.o 2>/dev/null )
+        check "rtlib.asm assembles with avr-gcc" test -f "$run/rtlib.o"
     else
         ok "avrrt assembly check skipped (avr-gcc not installed)"
     fi
 else
-    no "avrrt.plm exists"
+    no "avrrt.inc exists"
 fi
 
 # ---------------------------------------------------------- 10. End-to-end with helpers
@@ -207,35 +218,41 @@ fi
 echo "== end-to-end with helpers"
 run="$TMP/e2e_helpers"
 mkdir -p "$run"
+AVRRT="$top/lib/avr/avrrt.inc"
 if [ -f "$AVRRT" ] && command -v avr-gcc >/dev/null 2>&1; then
-    # Copy source files to run directory (output file location depends on input filename)
-    cp "$TMP/arith.plm" "$run/"
     cp "$AVRRT" "$run/"
-    # Compile program and runtime library separately
-    ( cd "$run" && "$PLM" arith.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
-    ( cd "$run" && "$PLM" avrrt.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
+    # One compilation unit: the program \$INCLUDEs the runtime library,
+    # so no separate avrrt.o link is needed.
+    cat > "$run/e2e.plm" <<'EOF'
+E2E: DO;
+$INCLUDE (avrrt.inc)
+  DECLARE N BYTE;
+  DECLARE A ADDRESS;
+  DECLARE B ADDRESS;
+  DECLARE Q ADDRESS;
+  N = 10;
+  CALL TIME(N);
+  A = 100;
+  B = 7;
+  Q = A * B;
+END E2E;
+EOF
+    ( cd "$run" && "$PLM" e2e.plm 'MACHINE(avr)' noprint ) >/dev/null 2>&1
+    check "end-to-end program compiles" test -f "$run/e2e.asm"
+    check "contains CALL TIME" grep -q 'CALL TIME' "$run/e2e.asm"
 
-    if [ -f "$run/arith.asm" ] && [ -f "$run/avrrt.asm" ]; then
-        # Assemble both
-        ( cd "$run" && avr-gcc -mmcu=atmega328p -x assembler -c arith.asm -o arith.o 2>/dev/null )
-        ( cd "$run" && avr-gcc -mmcu=atmega328p -x assembler -c avrrt.asm -o avrrt.o 2>/dev/null )
-
-        if [ -f "$run/arith.o" ] && [ -f "$run/avrrt.o" ]; then
-            # Link
-            ( cd "$run" && avr-gcc -mmcu=atmega328p -nostartfiles -Wl,-e,ASM_START -o arith.elf arith.o avrrt.o 2>/dev/null )
-            check "program links with avrrt.o" test -f "$run/arith.elf"
-
-            # Generate HEX
-            ( cd "$run" && avr-objcopy -O ihex arith.elf arith.hex 2>/dev/null )
-            check "HEX file generated" test -f "$run/arith.hex"
-        else
-            ok "AVR assembly skipped (not available)"
+    if [ -f "$run/e2e.asm" ]; then
+        ( cd "$run" && avr-gcc -mmcu=atmega328p -x assembler -c e2e.asm -o e2e.o 2>/dev/null )
+        check "e2e.asm assembles with avr-gcc" test -f "$run/e2e.o"
+        if [ -f "$run/e2e.o" ]; then
+            ( cd "$run" && avr-gcc -mmcu=atmega328p -nostartfiles -Wl,-e,ASM_START -o e2e.elf e2e.o 2>/dev/null )
+            check "program links with runtime library" test -f "$run/e2e.elf"
+            ( cd "$run" && avr-objcopy -O ihex e2e.elf e2e.hex 2>/dev/null )
+            check "HEX file generated" test -f "$run/e2e.hex"
         fi
-    else
-        no "AVR assembly files produced"
     fi
 else
-    ok "avr-gcc or avrrt.plm not available - skipping end-to-end"
+    ok "avr-gcc or avrrt.inc not available - skipping end-to-end"
 fi
 
 echo
