@@ -1,0 +1,17 @@
+/* INTR.PLM - Exercise INTERRUPT procedures on the AVR/Arduino Uno target.
+ *
+ * Declares an INTERRUPT 0 procedure (handler for RST vector 0). Under AVR,
+ * the compiler emits an rjmp from address 0x0000 to the handler.
+ */
+
+INTRTEST: DO;
+DECLARE T BYTE;
+
+/* --- INTERRUPT procedure at module level --- */
+MYISR: PROCEDURE INTERRUPT 0 PUBLIC;
+    T = 1;
+END MYISR;
+
+/* --- Main program: just fall through --- */
+T = 0;
+END INTRTEST;
