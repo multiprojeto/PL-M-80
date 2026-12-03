@@ -93,6 +93,77 @@ Limitations:
 * Do not give a `PUBLIC` procedure and a `PUBLIC` variable the same name;
   the flat namespace cannot tell them apart.
 
+## AVR/Arduino Uno output (avr-gas)
+
+`./plm80c source.plm 'MACHINE(avr)' noprint` writes avr-gas assembly for the
+ATmega328P (Arduino Uno).  Code goes into `.section .text`, initialized data
+into `.section .data`, and uninitialized reservations into `.section .bss`.
+Execution starts at the `ASM_START` label; each module reserves its own stack
+as `<mod>_STACK` (16 bytes).
+
+### Build flow
+
+```sh
+./plm80c source.plm 'MACHINE(avr)' noprint
+avr-gcc -mmcu=atmega328p -x assembler -c source.asm -o source.o
+avr-gcc -mmcu=atmega328p -nostartfiles -Wl,-e,ASM_START -o source.elf source.o
+avr-objcopy -O ihex source.elf source.hex
+```
+
+The link uses `-nostartfiles -Wl,-e,ASM_START` so there are no C startup
+files; the program's `ASM_START` is the entry point.  `avr-nm source.elf`
+should show no ` U ` (undefined) symbols.
+
+### Runtime library (`lib/avr/avrrt.inc`)
+
+`$INCLUDE (avrrt.inc)` brings the AVR runtime library into the same
+compilation unit (no separate `avrrt.o` link).  It provides 16-bit helpers
+(`MUL16`, `DIV16`, `MOD16`, `SUB16`, `PLUS16`, `MINUS16`, `CMP16`, `NZ16`,
+`MAX`, `MIN`) and the `TIME` built-in body.  The compiler maps its
+generated `Pnnn` helper labels to these friendly names, and `CALL`s to them
+resolve to local definitions in the same unit.
+
+### Pre-defined flag variables
+
+`CARRY` (SREG bit 0), `ZERO` (bit 1), `SIGN` (bit 7), and `PARITY` (computed
+via an inline XOR-fold) are read as `IN r17,0x3F` followed by an `SBRC`/`SBRS`
+bit test, yielding `255` (true) or `0` (false) in a byte variable:
+
+```plm
+TICKS = CARRY;   /* SREG bit 0 */
+TICKS = ZERO;    /* SREG bit 1 */
+TICKS = SIGN;    /* SREG bit 7 */
+TICKS = PARITY;  /* parity of the accumulator */
+```
+
+### INTERRUPT procedures
+
+`PROC: PROCEDURE INTERRUPT 0 PUBLIC;` declares an interrupt handler for RST
+vector 0.  The compiler emits an `rjmp` to the handler label at
+`.org 0x0000`; the handler body is translated normally and ends with `SEI` /
+`RET` (interrupts re-enabled on return).  Only vector 0 (address `0x0000`)
+is emitted; vectors 1–7 are not yet implemented under AVR.
+
+### Other AVR-translated features
+
+`DISABLE` / `ENABLE` → `CLI` / `SEI`; `CALL TIME(n)` → busy-wait delay
+(100 µs per unit); `DO CASE` → computed jump via a `.word` table and `IJMP`;
+`DEC` → `DAA`; `PLUS` / `MINUS` → 16-bit add/subtract-with-carry via the
+`PLUS16`/`MINUS16` helpers; `INPUT(port)` / `OUTPUT(port) = value`;
+`STACKPTR`; `MEMORY(addr)`; `LENGTH` / `LAST`; `ROL` / `ROR` / `SHL` /
+`SHR`; `DO WHILE`; `IF-THEN-ELSE`; procedures with parameters and `RETURN`;
+arrays with `INITIAL` / `DATA`; `GO TO`; `BASED`; `LITERALLY`; embedded
+assignment.
+
+### AVR limitations
+
+* Only `INTERRUPT 0` (vector address `0x0000`) is emitted; `INTERRUPT 1`–`7`
+  are not yet implemented under AVR.
+* There is no separate `avrrt.o` link — the runtime must be `$INCLUDE`d
+  (`avrrt.inc`) so the helpers live in the same compilation unit.
+* `BASED` variables get no label; referencing one by name fails at assembly
+  time (ordinary based access through the base works).
+
 ## Sega Master System output
 
 `./plm80c game.plm 'org(0)' smsheader` writes a `.asm` whose assembled
@@ -230,3 +301,9 @@ writes, and no CR translation on input.  What remains, per area:
   non-Watcom compilers.
 
 `tests/run_tests.sh` (run via `make check`) covers the above behaviour.
+
+The deeper per-target suites live alongside it: `tests/deep_tests.sh`
+(cross-target AVR + Z80 compile and AVR end-to-end link), `tests/avr_tests.sh`
+(flag variables, INTERRUPT vectors, end-to-end AVR link), `tests/z80_tests.sh`
+(core Z80 features plus the emulator core self-test), and `tests/sms_tests.sh`
+(Sega Master System `org()`/`smsheader` ROM builds).
