@@ -57,7 +57,8 @@ not_check() { # inverse
 # compilation unit (no separate avrrt.o link).
 
 cp "$top/lib/avr/avrrt.inc" "$TMP/"
-cp "$top/features.plm" "$TMP/features.plm"
+cp "$top/tests/feat.plm" "$TMP/features.plm"
+cp "$top/tests/intr.plm" "$TMP/intr.plm"
 
 # 1. Arithmetic: multiply/divide/modulo/subtract -> 16-bit helpers
 cat > "$TMP/arith.plm" <<'EOF'
