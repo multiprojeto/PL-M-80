@@ -26,6 +26,15 @@ static char avrMod[40];
 static char avrModRaw[36];
 static word avrStackNeed = 16;
 static bool avr_in_helper = false;   /* true while skipping @Pnnn inline helper bodies for AVR */
+static bool avr_pending_mvi255 = false; /* true when MVI A,255 seen, awaiting flag-test jump */
+static bool avr_pending_sub = false;    /* true when the next SUB A should be suppressed */
+
+/* interrupt vectors collected during code generation, emitted at the start
+ * of .text in AVR_End.  Each vector is a 2-word (4-byte) jmp to the handler. */
+#define AVR_MAX_VECS 32
+typedef struct { word addr; word target; } avrVec_t;
+static avrVec_t avrVecs[AVR_MAX_VECS];
+static int avrVecN = 0;
 
 /* Map compiler-generated P-nnn helper names to intuitive, programmer-friendly
  * names for AVR output.  The PL/M-80 runtime library uses DIV16/MOD16/etc.
@@ -38,10 +47,12 @@ static const char *avr_helper_name(const char *name)
         {"P0029", "DIV16"},
         {"P0030", "MOD16"},
         {"P0034", "MUL16"},
+        {"P0075", "MINUS16"},
         {"P0095", "SUB16"},
         {"P0098", "CMP16"},
         {"P0101", "NZ16"},
         {"P0105", "TIME"},
+        {"P0007", "PLUS16"},
     };
     size_t i;
     for (i = 0; i < sizeof map / sizeof map[0]; i++)
@@ -61,10 +72,12 @@ static bool avr_is_helper_name(const char *name)
         {"P0029", "DIV16"},
         {"P0030", "MOD16"},
         {"P0034", "MUL16"},
+        {"P0075", "MINUS16"},
         {"P0095", "SUB16"},
         {"P0098", "CMP16"},
         {"P0101", "NZ16"},
         {"P0105", "TIME"},
+        {"P0007", "PLUS16"},
     };
     size_t i;
     for (i = 0; i < sizeof map / sizeof map[0]; i++)
@@ -586,7 +599,8 @@ void AVR_DataFlush(void)
                     e->isCode = true;
                     e->pub = TestInfoFlag(F_PUBLIC) ? true : false;
                     e->ext = TestInfoFlag(F_EXTERNAL) ? true : false;
-                    e->addrKnown = false;
+                    e->addrKnown = true;
+                    e->addr = GetLinkVal();
                 }
                 free(nm);
             }
@@ -899,9 +913,74 @@ static const char *avr_br_inv(const char *cc)
     if (strcmp(cc, "NZ") == 0) return "breq";    /* jump if NZ -> skip if Z */
     if (strcmp(cc, "M") == 0) return "brpl";     /* jump if M(neg) -> skip if pos */
     if (strcmp(cc, "P") == 0) return "brmi";     /* jump if P(pos) -> skip if neg */
-    if (strcmp(cc, "PE") == 0) return NULL;      /* parity - no direct AVR equivalent */
-    if (strcmp(cc, "PO") == 0) return NULL;
+    if (strcmp(cc, "PE") == 0) return "brpe";    /* parity even - handled inline */
+    if (strcmp(cc, "PO") == 0) return "brpo";    /* parity odd  - handled inline */
     return NULL;
+}
+
+/* Generate code to test a flag variable and set r16 to 255 if the condition
+ * holds, 0 otherwise.  Reads SREG (I/O 0x3F) and tests bit `bit`.
+ *   inverted=false: condition true when bit is SET  (Z, M, PE, C)
+ *   inverted=true : condition true when bit is CLEAR (NZ, P, PO, NC) */
+static void avr_flag_test(char *out, size_t outsz, byte bit, bool inverted,
+                          word skipLabel)
+{
+    char lbl[32];
+    sprintf(lbl, "skip%u", (unsigned)skipLabel);
+    if (inverted) {
+        /* Condition true when bit CLEAR: SBRC skips RJMP if bit clear */
+        sprintf(out,
+            "IN r17,0x3F\n"
+            "LDI r16,0\n"
+            "SBRC r17,%u\n"
+            "RJMP %s\n"
+            "LDI r16,255\n"
+            "%s:",
+            (unsigned)bit, lbl, lbl);
+    } else {
+        /* Condition true when bit SET: SBRS skips RJMP if bit set */
+        sprintf(out,
+            "IN r17,0x3F\n"
+            "LDI r16,0\n"
+            "SBRS r17,%u\n"
+            "RJMP %s\n"
+            "LDI r16,255\n"
+            "%s:",
+            (unsigned)bit, lbl, lbl);
+    }
+}
+
+/* Generate code to test the parity flag variable: compute parity of r16
+ * (the accumulator) into r17 bit 0 (0=even, 1=odd), then set r16 to 255 if
+ * the condition holds, 0 otherwise.
+ *   inverted=false: PE - condition true when parity even (bit=0)
+ *   inverted=true : PO - condition true when parity odd  (bit=1) */
+static void avr_parity_test(char *out, size_t outsz, bool inverted,
+                            word skipLabel)
+{
+    char lbl[32];
+    sprintf(lbl, "skip%u", (unsigned)skipLabel);
+    /* Parity fold: XOR-fold r16 down to bit 0 (0=even, 1=odd) */
+    sprintf(out,
+        "MOV r17,r16\n"
+        "LSR r17\n"
+        "EOR r16,r17\n"
+        "MOV r17,r16\n"
+        "LSR r17\n"
+        "EOR r16,r17\n"
+        "MOV r17,r16\n"
+        "LSR r17\n"
+        "EOR r16,r17\n"
+        "ANDI r16,1\n"
+        "MOV r17,r16\n"
+        "LDI r16,0\n"
+        /* PE: SBRC skips if bit=0 (even) -> fall to LDI 255.
+         * PO: SBRS skips if bit=1 (odd)  -> fall to LDI 255. */
+        "%s r17,0\n"
+        "RJMP %s\n"
+        "LDI r16,255\n"
+        "%s:",
+        inverted ? "SBRS" : "SBRC", lbl, lbl);
 }
 
 static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
@@ -1092,6 +1171,14 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         word val;
         if (!avr_parse_num(OP(2), &val))
             return false;
+        /* Flag variable pattern: MVI A,255 (LDI r16,255) followed by
+         * J cc,addr / SUB A.  Under AVR we defer emitting LDI r16,255
+         * until we see the J cc, so we can read SREG first and test the
+         * actual flag bit instead of clobbering SREG with LDI. */
+        if (machineTarget == MACHINE_AVR && strcmp(r1, "r16") == 0 && val == 255) {
+            avr_pending_mvi255 = true;
+            return true;
+        }
         if (strcmp(r1, "Y") == 0) {
             /* MVI M,imm: materialize in r17, then store */
             sprintf(out, "LDI r17,%u\nST Y,r17", (unsigned)(val & 0xff));
@@ -1259,6 +1346,14 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
             return true;
         }
         if (strcmp(tok[0], "SUB") == 0) {
+            if (avr_pending_sub && strcmp(r1, "r16") == 0) {
+                /* Flag-variable pattern: SUB A follows MVI A,255 / J cc,addr.
+                 * The flag test code already set A=0 or A=255 correctly,
+                 * so suppress this SUB (it would wrongly zero A when flag set). */
+                avr_pending_sub = false;
+                out[0] = 0;
+                return true;
+            }
             if (strcmp(r1, "Y") == 0)
                 sprintf(out, "LD r17,Y\nSUB r16,r17");
             else
@@ -1367,9 +1462,52 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         if (strcmp(OP(1), "B") == 0) { lo = "r26"; hi = "r27"; }
         else if (strcmp(OP(1), "D") == 0) { lo = "r30"; hi = "r31"; }
         else if (strcmp(OP(1), "H") == 0) { lo = "r28"; hi = "r29"; }
+        else if (strcmp(OP(1), "SP") == 0) {
+            /* DAD SP: load stack pointer (SPL=0x3D=61, SPH=0x3E=62) into Y. */
+            sprintf(out, "IN r28,61\nIN r29,62");
+            return true;
+        }
         else
             return false;
         sprintf(out, "ADD r28,%s\nADC r29,%s", lo, hi);
+        return true;
+    }
+
+    /* DAA: decimal adjust accumulator after an 8-bit addition.
+     * The ADD that precedes DAA leaves flags in SREG; we capture them
+     * with IN r17,0x3F before any arithmetic clobbers them, then adjust
+     * the BCD result in r16 using r18 as scratch. */
+    if (strcmp(tok[0], "DAA") == 0 && nt == 1) {
+        char lbl[32];
+        sprintf(lbl, "daa%u", skipLabel);
+        skipLabel++;
+        sprintf(out,
+            "IN r17,0x3F\n"        /* save SREG (flags from preceding ADD) */
+            "SBRC r17,5\n"         /* AC clear: skip to low-nibble check */
+            "RJMP %s_do_low\n"     /* AC set: adjust low nibble */
+            "MOV r18,r16\n"
+            "ANDI r18,0x0F\n"
+            "CPI r18,10\n"
+            "BRLO %s_skip_low\n"   /* low nibble <= 9 */
+            "%s_do_low:\n"
+            "LDI r18,6\n"
+            "ADD r16,r18\n"        /* add 6 */
+            "%s_skip_low:\n"
+            "SBRC r17,0\n"         /* original carry clear: check low-add carry */
+            "RJMP %s_do_high\n"    /* original carry set: adjust high nibble */
+            "BRCC %s_high_chk\n"   /* no carry from low add: check high nibble */
+            "RJMP %s_do_high\n"    /* carry from low add: adjust high */
+            "%s_high_chk:\n"
+            "MOV r18,r16\n"
+            "SWAP r18\n"
+            "ANDI r18,0x0F\n"
+            "CPI r18,10\n"
+            "BRLO %s_done\n"       /* high nibble <= 9 */
+            "%s_do_high:\n"
+            "LDI r18,96\n"
+            "ADD r16,r18\n"        /* add 0x60 */
+            "%s_done:\n",
+            lbl, lbl, lbl, lbl, lbl, lbl, lbl, lbl, lbl, lbl, lbl);
         return true;
     }
 
@@ -1393,6 +1531,22 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
                 return false;
             return true;
         }
+    }
+
+    /* DW addr: 16-bit jump-table entry used by DO CASE.
+     * Emit .word <addr> so the computed jump can load it into Z and IJMP.
+     * DW targets are case-body labels defined before the table, so they
+     * always resolve as backward references. */
+    if (strcmp(tok[0], "DW") == 0 && nt == 2) {
+        char ref[128];
+        z80_ref(OP(1), target, dstRec, ref, sizeof ref);
+        if (ref[0] == '@') {
+            *markTarget = target;
+            sprintf(out, ".word %u", (unsigned)target);
+        } else {
+            sprintf(out, ".word %s", ref);
+        }
+        return true;
     }
 
     /* CALL addr */
@@ -1441,7 +1595,7 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         return true;
     }
 
-    /* Conditional jumps JC/JNC/JZ/JNZ/JM/JP: skip + jmp pattern */
+    /* Conditional jumps JC/JNC/JZ/JNZ/JM/JP/JPE/JPO: skip + jmp pattern */
     {
         const char *cc = NULL;
         if (strcmp(tok[0], "JC") == 0) cc = "C";
@@ -1450,7 +1604,35 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
         else if (strcmp(tok[0], "JNZ") == 0) cc = "NZ";
         else if (strcmp(tok[0], "JM") == 0) cc = "M";
         else if (strcmp(tok[0], "JP") == 0) cc = "P";
+        else if (strcmp(tok[0], "JPE") == 0) cc = "PE";
+        else if (strcmp(tok[0], "JPO") == 0) cc = "PO";
         if (cc != NULL && nt == 2) {
+            /* Flag-variable pattern: MVI A,255 / J cc,addr / SUB A.
+             * If we saw MVI A,255 (deferred LDI r16,255), this J cc is the
+             * flag test. Generate SREG-based flag code instead of a branch. */
+            if (avr_pending_mvi255 && machineTarget == MACHINE_AVR) {
+                avr_pending_mvi255 = false;
+                avr_pending_sub = true;   /* suppress the following SUB A */
+                word lbl = skipLabel++;
+                byte bit = 0; bool inverted = false;
+                if (strcmp(cc, "C") == 0) { bit = 0; inverted = false; }
+                else if (strcmp(cc, "NC") == 0) { bit = 0; inverted = true; }
+                else if (strcmp(cc, "Z") == 0) { bit = 1; inverted = false; }
+                else if (strcmp(cc, "NZ") == 0) { bit = 1; inverted = true; }
+                else if (strcmp(cc, "M") == 0) { bit = 7; inverted = false; }
+                else if (strcmp(cc, "P") == 0) { bit = 7; inverted = true; }
+                else if (strcmp(cc, "PE") == 0) {
+                    avr_parity_test(out, outsz, false, lbl);
+                    return true;
+                }
+                else if (strcmp(cc, "PO") == 0) {
+                    avr_parity_test(out, outsz, true, lbl);
+                    return true;
+                }
+                else { return false; }
+                avr_flag_test(out, outsz, bit, inverted, lbl);
+                return true;
+            }
             const char *br = avr_br_inv(cc);
             word mk = 0;
             if (br == NULL)
@@ -1466,6 +1648,33 @@ static bool avr_translate(char *line, byte *opBytes, byte opByteCnt,
 
     /* J cc,addr: conditional jump with explicit condition */
     if (strcmp(tok[0], "J") == 0 && nt == 3) {
+        /* Flag-variable pattern: MVI A,255 / J cc,addr / SUB A.
+         * If we saw MVI A,255 (deferred LDI r16,255), this J cc is the
+         * flag test. Generate SREG-based flag code instead of a branch. */
+        if (avr_pending_mvi255 && machineTarget == MACHINE_AVR) {
+            avr_pending_mvi255 = false;
+            avr_pending_sub = true;   /* suppress the following SUB A */
+            const char *cc = OP(1);
+            word lbl = skipLabel++;
+            byte bit = 0; bool inverted = false;
+            if (strcmp(cc, "C") == 0) { bit = 0; inverted = false; }
+            else if (strcmp(cc, "NC") == 0) { bit = 0; inverted = true; }
+            else if (strcmp(cc, "Z") == 0) { bit = 1; inverted = false; }
+            else if (strcmp(cc, "NZ") == 0) { bit = 1; inverted = true; }
+            else if (strcmp(cc, "M") == 0) { bit = 7; inverted = false; }
+            else if (strcmp(cc, "P") == 0) { bit = 7; inverted = true; }
+            else if (strcmp(cc, "PE") == 0) {
+                avr_parity_test(out, outsz, false, lbl);
+                return true;
+            }
+            else if (strcmp(cc, "PO") == 0) {
+                avr_parity_test(out, outsz, true, lbl);
+                return true;
+            }
+            else { return false; }
+            avr_flag_test(out, outsz, bit, inverted, lbl);
+            return true;
+        }
         const char *br = avr_br_inv(OP(1));
         word mk = 0;
         if (br == NULL)
@@ -1560,12 +1769,17 @@ void AVR_Stmt(void)
 
 void AVR_IntVec(word addr, word target)
 {
-    char ha[16], ht[16];
     if (!avrActive)
         return;
-    avr_hex(ha, addr);
-    avr_hex(ht, target);
-    avr_putf("\t; WARNING: interrupt vector at %s -> %s not emitted\n", ha, ht);
+    /* Collect the interrupt vector for emission at the end of compilation.
+     * The target label isn't resolved yet (code labels get addresses in
+     * AVR_DataFlush, which runs after this), so store raw values and
+     * resolve them in AVR_End. */
+    if (avrVecN < AVR_MAX_VECS) {
+        avrVecs[avrVecN].addr = addr;
+        avrVecs[avrVecN].target = target;
+        avrVecN++;
+    }
 }
 
 void AVR_End(void)
@@ -1601,6 +1815,38 @@ void AVR_End(void)
         off += (size_t)sprintf(hdr + off, "; entry: main\n");
     hlen = off;
     Fwrite(&asmFile, (pointer)hdr, (word)hlen);
+    /* interrupt vectors: placed at the start of .text so the AVR hardware
+     * vector table can reach them.  Each vector is an rjmp to its handler,
+     * laid out sequentially starting at address 0x0000.  Written directly to
+     * the file (before avrout) so they precede all translated code.
+     * Resolved here (in AVR_End) rather than in AVR_IntVec because code label
+     * addresses aren't assigned until AVR_DataFlush, which runs after
+     * Sub_46B7 calls AVR_IntVec.  We iterate procInfo for INTERRUPT
+     * procedures and read the handler name directly via z80_symname(). */
+    if (avrVecN > 0) {
+        char vec[128];
+        int vlen;
+        word j;
+        vlen = sprintf(vec, "\n.section .text\n\t.org 0x0000\n");
+        Fwrite(&asmFile, (pointer)vec, (word)vlen);
+        for (j = 1; j <= procCnt; j++) {
+            curInfoP = procInfo[j] + botInfo;
+            if (TestInfoFlag(F_INTERRUPT)) {
+                char *nm = z80_symname();
+                const char *label = NULL;
+                if (nm) {
+                    char san[96];
+                    z80_sanname(nm, san, sizeof san);
+                    label = san;
+                    free(nm);
+                }
+                if (label == NULL)
+                    label = "ASM_START";
+                vlen = sprintf(vec, "\trjmp\t%s\n", label);
+                Fwrite(&asmFile, (pointer)vec, (word)vlen);
+            }
+        }
+    }
     /* literal pool: .word <symbol> entries for LXI rp,symbol address loads.
      * Appended here (in a .section .data block) so the LDS instructions
      * emitted earlier in .text can reference the linker-resolved addresses. */
