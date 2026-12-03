@@ -256,6 +256,18 @@ zent_t *z80_find_code(const char *san)
     return NULL;
 }
 
+/* Find a code entry's sanitized name by its compiler address.
+ * Used by the AVR backend to resolve interrupt vector targets to labels. */
+const char *z80_find_code_addr_name(word addr)
+{
+    size_t i;
+    for (i = 0; i < zentsN; i++) {
+        if (zents[i].isCode && zents[i].addrKnown && zents[i].addr == addr)
+            return zents[i].san;
+    }
+    return NULL;
+}
+
 /* ---------------- code address map (compiler addr -> new addr) ---------------- */
 typedef struct {
     word caddr;
