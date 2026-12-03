@@ -48,6 +48,17 @@ DECLARE I ADDRESS;
 DECLARE J ADDRESS;
 DECLARE K BYTE;
 
+/* ---- extra declarations for uncovered features ---- */
+DECLARE (G1, G2) BYTE;                 /* group DECLARE: (a, b) type */
+DECLARE M1 BYTE;
+DECLARE M2 BYTE;
+DECLARE BCD1 BYTE;                     /* BCD variable for DEC built-in */
+DECLARE BCD2 BYTE;
+DECLARE TEN LITERALLY '10';            /* LITERALLY constant (string text) */
+DECLARE JUMP$TO LABEL;                 /* LABEL type for GO TO */
+DECLARE A$PTR ADDRESS;                 /* pointer for BASED variable */
+DECLARE A BASED A$PTR BYTE;            /* BASED variable */
+
 /* Table in ROM (INITIAL). */
 DECLARE TABLE(8) BYTE INITIAL (10, 20, 30, 40, 50, 60, 70, 80);
 
@@ -129,6 +140,84 @@ TICKS = (J := J + 1) + J;
 
 /* Blink the pin-13 LED a few times. */
 CALL BLINK(5);
+
+/* ---- Additional feature exercises (uncovered by the original sample) ---- */
+
+/* Hex / octal / binary constants. */
+K = 0FFH;          /* hex constant (255) */
+K = 077O;          /* octal constant (63) */
+K = 1010B;         /* binary constant (decimal 10) */
+
+/* PLUS / MINUS (carry) operators: 16-bit add/subtract-with-carry via the
+   PLUS16 / MINUS16 helpers defined in avrrt.inc. Works under AVR now; the
+   same source also compiles under Z80 (where PLUS/MINUS are native). */
+COUNT = COUNT PLUS 1;
+COUNT = COUNT MINUS 1;
+
+/* Dot operator: address of a variable. */
+QUOT = .COUNT;
+
+/* DO CASE: execute i-th statement, numbered from 0.
+   Now translated under AVR via a .word jump table + IJMP computed jump. */
+K = 1;
+DO CASE K;
+    COUNT = COUNT + 1;
+    COUNT = COUNT + 2;
+    COUNT = COUNT + 3;
+END;
+
+/* GO TO label (forward jump). */
+GO TO JUMP$TO;
+COUNT = COUNT + 999;   /* skipped by the GO TO above */
+JUMP$TO:
+COUNT = COUNT + 1;
+
+/* DISABLE / ENABLE interrupts. */
+DISABLE;
+ENABLE;
+
+/* INPUT built-in: read a byte from an I/O port. */
+TICKS = INPUT(1);
+
+/* STACKPTR: read the stack pointer value into an ADDRESS variable. */
+QUOT = STACKPTR;
+
+/* LENGTH / LAST on the TABLE array. */
+QUOT = LENGTH(TABLE);
+REM = LAST(TABLE);
+
+/* ROL / ROR / SHL / SHR rotate/shift built-ins. */
+K = ROL(K, 1);
+K = ROR(K, 1);
+K = SHL(K, 1);
+K = SHR(K, 1);
+
+/* DEC: BCD decimal adjust - generates DAA which is now translated under AVR. */
+BCD1 = 12;
+BCD2 = DEC(BCD1 + BCD1);
+
+/* DEC: BCD decimal adjust generates untranslated 8080 'DAA' under AVR;
+   documented as an AVR limitation, not tested here. */
+
+/* Pre-defined flag and system variables. */
+TICKS = CARRY;          /* C flag, bit 0 of SREG - works under AVR */
+TICKS = ZERO;           /* Z flag, bit 1 of SREG - works under AVR */
+TICKS = SIGN;           /* S flag, bit 7 of SREG - works under AVR */
+TICKS = PARITY;         /* parity flag (computed from accumulator) - works under AVR */
+QUOT = MEMORY(0);                      /* first free memory byte */
+
+/* LITERALLY substitution: TEN is literally 10. */
+COUNT = TEN;
+
+/* BASED variable: read TABLE[0] through the based pointer. */
+A$PTR = .TABLE;
+TICKS = A;
+
+/* Group declaration (G1, G2) already declared; multiple declaration (M1, M2). */
+G1 = 1;
+G2 = 2;
+M1 = 3;
+M2 = 4;
 
 /* Leave the LED on as a final marker. */
 OUTPUT(5) = LED;
