@@ -114,6 +114,26 @@ SUB16: PROCEDURE(X, Y) ADDRESS;
     RETURN X - Y;
 END SUB16;
 
+/* PLUS16: 16-bit add-with-carry, X + carry -> result in Y.
+   Uses the CARRY built-in (0 or 255) as the carry-in. */
+PLUS16: PROCEDURE(X) ADDRESS;
+    DECLARE X ADDRESS;
+    DECLARE R ADDRESS;
+    R = X;
+    IF CARRY <> 0 THEN R = R + 1;
+    RETURN R;
+END PLUS16;
+
+/* MINUS16: 16-bit subtract-with-borrow, X - carry -> result in Y.
+   Uses the CARRY built-in (0 or 255) as the borrow-in. */
+MINUS16: PROCEDURE(X) ADDRESS;
+    DECLARE X ADDRESS;
+    DECLARE R ADDRESS;
+    R = X;
+    IF CARRY <> 0 THEN R = R - 1;
+    RETURN R;
+END MINUS16;
+
 /* MIN: Return minimum of two 16-bit values. */
 MIN: PROCEDURE(X, Y) ADDRESS;
     DECLARE X ADDRESS;
